@@ -1,0 +1,49 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: Landing zone carregada pelos scripts Python de engenharia de dados (engineering/).
+    tables:
+      - name: cmapss_cycles
+        description: Ciclos operacionais do NASA C-MAPSS FD004 (train + test).
+        columns:
+          - name: unit_number
+            tests: [not_null]
+          - name: time_in_cycles
+            tests: [not_null]
+          - name: dataset_split
+            tests:
+              - accepted_values:
+                  arguments:
+                    values: ['train', 'test']
+      - name: cmapss_rul
+        description: RUL real por unidade de teste do C-MAPSS FD004.
+        columns:
+          - name: unit_number
+            tests: [not_null, unique]
+      - name: asset_master
+        description: Cadastro de ativos sintetico (estilo SAP PM equipment master).
+        columns:
+          - name: asset_id
+            tests: [not_null, unique]
+      - name: maintenance_logs
+        description: Logs de manutencao sinteticos correlacionados a degradacao real do C-MAPSS.
+        columns:
+          - name: log_id
+            tests: [not_null, unique]
+      - name: maintenance_orders
+        description: Ordens de servico de manutencao sinteticas (estilo SAP PM).
+        columns:
+          - name: order_id
+            tests: [not_null, unique]
+      - name: production
+        description: Serie diaria de producao sintetica por ativo.
+        columns:
+          - name: production_id
+            tests: [not_null, unique]
+      - name: finance_costs
+        description: Linhas de custo financeiro sinteticas (estilo SAP FI/CO).
+        columns:
+          - name: cost_line_id
+            tests: [not_null, unique]

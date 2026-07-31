@@ -1,0 +1,20 @@
+select
+    order_id,
+    order_type,
+    asset_id,
+    functional_location,
+    description,
+    status,
+    priority,
+    breakdown_indicator,
+    created_date::date as created_date,
+    planned_start::timestamp as planned_start,
+    planned_end::timestamp as planned_end,
+    actual_start::timestamp as actual_start,
+    actual_end::timestamp as actual_end,
+    cost_center,
+    total_cost,
+    currency,
+    cmapss_unit_number,
+    cmapss_cycle_reference
+from {{ source('raw', 'maintenance_orders') }}

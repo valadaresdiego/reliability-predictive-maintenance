@@ -1,0 +1,102 @@
+version: 2
+
+models:
+  - name: stg_cmapss__cycles
+    description: Ciclos operacionais do C-MAPSS FD004, staged 1:1 com raw.cmapss_cycles.
+    columns:
+      - name: cycle_id
+        tests: [not_null, unique]
+      - name: dataset_split
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['train', 'test']
+
+  - name: stg_cmapss__rul
+    description: RUL real por unidade de teste.
+    columns:
+      - name: unit_number
+        tests: [not_null, unique]
+
+  - name: stg_asset_master
+    description: Cadastro de ativos, 1:1 com as units do C-MAPSS.
+    columns:
+      - name: asset_id
+        tests: [not_null, unique]
+      - name: cmapss_dataset_split
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['train', 'test']
+      - name: criticality
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['high', 'medium', 'low']
+
+  - name: stg_maintenance_logs
+    description: Logs de manutencao sinteticos.
+    columns:
+      - name: log_id
+        tests: [not_null, unique]
+      - name: asset_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_asset_master')
+                field: asset_id
+      - name: event_type
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['inspection', 'anomaly_detected', 'failure', 'repair']
+
+  - name: stg_maintenance_orders
+    description: Ordens de servico de manutencao sinteticas.
+    columns:
+      - name: order_id
+        tests: [not_null, unique]
+      - name: asset_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_asset_master')
+                field: asset_id
+      - name: order_type
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['corrective', 'preventive', 'predictive']
+      - name: status
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['CRTD', 'REL', 'TECO', 'CLSD']
+
+  - name: stg_production
+    description: Serie diaria de producao por ativo.
+    columns:
+      - name: production_id
+        tests: [not_null, unique]
+      - name: asset_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_asset_master')
+                field: asset_id
+
+  - name: stg_finance_costs
+    description: Linhas de custo financeiro por ordem de manutencao.
+    columns:
+      - name: cost_line_id
+        tests: [not_null, unique]
+      - name: order_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_maintenance_orders')
+                field: order_id

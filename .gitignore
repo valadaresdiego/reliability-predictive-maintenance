@@ -18,10 +18,11 @@ data/raw/**/*.csv
 !data/raw/**/README.md
 
 # dbt
+# Nota: profiles/profiles.yml E' versionado (so tem env_var(), sem segredos)
 dbt/reliability_dbt/target/
 dbt/reliability_dbt/dbt_packages/
 dbt/reliability_dbt/logs/
-dbt/reliability_dbt/profiles/profiles.yml
+dbt/reliability_dbt/profiles/.user.yml
 
 # Airflow
 airflow/logs/

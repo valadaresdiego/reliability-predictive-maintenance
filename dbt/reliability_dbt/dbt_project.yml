@@ -1,0 +1,41 @@
+name: 'reliability_dbt'
+version: '1.0.0'
+config-version: 2
+
+profile: 'reliability_dbt'
+
+model-paths: ["models"]
+seed-paths: ["../../reference_data"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  reliability_dbt:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+
+seeds:
+  reliability_dbt:
+    +schema: seeds
+    plants:
+      +column_types:
+        plant_code: varchar(10)
+    equipment_types:
+      +column_types:
+        equipment_type: varchar(50)
+    order_types:
+      +column_types:
+        order_type: varchar(20)
+    cost_elements:
+      +column_types:
+        cost_element: varchar(10)

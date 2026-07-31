@@ -1,0 +1,23 @@
+version: 2
+
+models:
+  - name: dim_asset
+    description: >
+      Dimensao de ativos. Smoke test da camada mart nesta fase — KPIs de
+      confiabilidade (MTBF, MTTR, disponibilidade) sao construidos na Fase 2.
+    columns:
+      - name: asset_id
+        tests: [not_null, unique]
+
+  - name: fct_cmapss_cycle
+    description: Fato de ciclo operacional do C-MAPSS, grao (cycle_id).
+    columns:
+      - name: cycle_id
+        tests: [not_null, unique]
+      - name: asset_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_asset')
+                field: asset_id

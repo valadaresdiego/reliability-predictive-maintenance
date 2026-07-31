@@ -41,11 +41,11 @@ Python · PostgreSQL (Supabase) · dbt · Apache Airflow (Docker Compose) · Pow
 ## Setup
 
 1. Crie um projeto no [Supabase](https://supabase.com) e copie a connection string (pooler em modo **session**, porta 5432 — não usar o pooler em modo transaction).
-2. Copie `.env.example` para `.env` e preencha `DATABASE_URL`.
+2. Copie `.env.example` para `.env` e preencha `DATABASE_URL` (+ as variáveis `SUPABASE_DB_*` usadas pelo dbt).
 3. `pip install -e ".[dev]"`
 4. Baixe os arquivos do C-MAPSS FD004 seguindo [data/raw/cmapss/README.md](data/raw/cmapss/README.md).
 5. `make ingest-cmapss && make synth && make validate`
-6. `make dbt-build`
-7. `cd airflow && docker compose up -d` (ver [airflow/README](airflow) quando disponível)
+6. `make dbt-build` (ver [dbt/README.md](dbt/README.md))
+7. `cd airflow && docker compose up -d --build` (ver [airflow/README.md](airflow/README.md))
 
 Ver plano detalhado da Fase 1 em [docs/architecture.md](docs/architecture.md).
