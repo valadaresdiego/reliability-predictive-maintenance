@@ -1,0 +1,37 @@
+# Arquitetura da Plataforma
+
+## Visão geral em 5 fases
+
+| Fase | Pilar | Escopo |
+|---|---|---|
+| 1 | Engenharia de Dados | Ingestão do C-MAPSS + geração de dados sintéticos (5 datasets) + modelagem dbt (staging/intermediate/marts mínimas) + orquestração Airflow. **Fase atual.** |
+| 2 | Analytics de Confiabilidade | Marts dbt de KPIs: MTBF, MTTR, disponibilidade, taxa de falha, custo por hora de parada. |
+| 3 | Ciência de Dados | Modelos de predição de falha, estimativa de RUL, detecção de anomalias sobre as séries de sensores. |
+| 4 | Disponibilização | Dashboards Power BI, API de predição, registro de modelos versionados. |
+| 5 | IA Generativa | Copiloto de manutenção com RAG (documentação técnica + KPIs/sinais estruturados). |
+
+Cada fase consome exclusivamente os artefatos publicados pela fase anterior (marts dbt, modelos versionados) — nunca lê diretamente o schema `raw` de outra fase.
+
+## Fase 1 — Engenharia de Dados
+
+### Fluxo de dados
+
+```
+NASA C-MAPSS (.txt)  ──┐
+                        ├──> engineering/ (Python) ──> Supabase.raw.* ──> dbt (staging → intermediate → marts) ──> marts (smoke test)
+Geradores sintéticos ──┘                                                        ▲
+                                                                    orquestrado por Airflow (Docker Compose)
+```
+
+### Camadas do banco (Supabase/Postgres)
+
+- **`raw`** — landing zone. Carga Python, tipagem básica, sem lógica de negócio. Tratada como `source()` pelo dbt.
+- **`staging` / `intermediate` / `marts`** — território exclusivo do dbt. Nunca escrevem de volta em `raw`.
+
+### Correlação entre C-MAPSS e dados sintéticos
+
+O C-MAPSS não tem ordens de manutenção — cada `unit_number` é mapeada 1:1 para um ativo sintético (`asset_master`), e os eventos de degradação/falha reais das séries de sensores (ciclo de início de anomalia, ciclo de falha `max_cycle`) disparam determinística e proporcionalmente a geração dos demais 5 datasets (logs, ordens, produção, custos). Ver regras completas em [docs/data-dictionary/](data-dictionary/) e `engineering/synthetic/rules_config.yaml`.
+
+### Por que essa separação de schemas
+
+Mantém a landing zone auditável e reproduzível independente de mudanças de modelagem no dbt, e permite que o Airflow trate ingestão (Python) e transformação (dbt) como estágios distintos e testáveis isoladamente.

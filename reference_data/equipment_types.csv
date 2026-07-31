@@ -1,0 +1,6 @@
+equipment_type,description,criticality_default
+gas_turbine,Turbina a gas para geracao/compressao,high
+centrifugal_compressor,Compressor centrifugo de gas de processo,high
+injection_pump,Bomba de injecao de agua/quimicos,medium
+generator,Gerador eletrico a gas,medium
+booster_compressor,Compressor booster auxiliar,low

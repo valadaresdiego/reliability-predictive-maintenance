@@ -1,0 +1,48 @@
+# Regras de negocio para geracao determinística dos 5 datasets sintéticos,
+# correlacionados aos eventos reais de degradacao/falha do C-MAPSS FD004.
+seed: 42
+
+# Escala de tempo: 1 ciclo C-MAPSS ~= 1 dia de operacao
+cycle_to_calendar_days: 1
+install_date_start: "2022-01-01"
+install_date_span_days: 1095  # ~3 anos, escalonado entre os ativos
+
+# Logs de manutencao
+inspection_interval_cycles: 10
+anomaly_lead_cycles_min: 20
+anomaly_lead_cycles_max: 40
+repair_lag_days_min: 2
+repair_lag_days_max: 7
+
+# Ordens de manutencao
+preventive_interval_cycles_min: 45
+preventive_interval_cycles_max: 60
+preventive_cost_range: [1500, 6000]
+predictive_cost_range: [4000, 20000]
+downtime_hours_by_criticality:
+  high: [24, 72]
+  medium: [12, 48]
+  low: [8, 24]
+corrective_cost_multiplier_by_criticality:
+  high: [15000, 90000]
+  medium: [8000, 50000]
+  low: [4000, 25000]
+
+# Custos financeiros (linhas por ordem)
+cost_lines_min: 1
+cost_lines_max: 4
+cost_category_by_element:
+  "600100": labor
+  "600200": labor
+  "610100": material
+  "610200": material
+  "620100": services
+
+# Producao
+production_baseline_by_criticality:
+  high: 5000
+  medium: 3000
+  low: 1500
+production_noise_pct: 0.05
+production_weekend_factor: 0.85
+production_uom: "bbl"

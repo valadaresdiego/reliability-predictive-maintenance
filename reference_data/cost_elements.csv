@@ -1,0 +1,6 @@
+cost_element,description,cost_category
+600100,Mao de obra propria,labor
+600200,Mao de obra contratada,contractor
+610100,Pecas de reposicao,material
+610200,Lubrificantes e consumiveis,material
+620100,Servicos especializados terceiros,services

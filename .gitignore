@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment / secrets
+.env
+airflow/.env
+
+# Raw data (large, not versioned)
+data/raw/**/*.txt
+data/raw/**/*.csv
+!data/raw/**/README.md
+
+# dbt
+dbt/reliability_dbt/target/
+dbt/reliability_dbt/dbt_packages/
+dbt/reliability_dbt/logs/
+dbt/reliability_dbt/profiles/profiles.yml
+
+# Airflow
+airflow/logs/
+airflow/plugins/__pycache__/
+airflow/dags/__pycache__/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

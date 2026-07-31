@@ -1,0 +1,51 @@
+# Plataforma de Dados para Manutenção Preditiva — Óleo & Gás
+
+Projeto de portfólio que simula, de ponta a ponta, uma plataforma de dados industrial para manutenção preditiva — como seria construída por uma equipe de Engenharia de Dados, Analytics e Ciência de Dados em uma empresa de óleo e gás.
+
+Mais do que um modelo de Machine Learning, o objetivo é demonstrar a capacidade de projetar e implementar uma solução completa: ingestão, modelagem dimensional, indicadores de confiabilidade, predição de falhas, disponibilização de insights e um copiloto de IA generativa.
+
+## Perguntas de negócio que a plataforma responde
+
+- Quais ativos apresentam maior risco de falha?
+- Quando uma falha provavelmente ocorrerá?
+- Qual é a vida útil restante (RUL) de cada equipamento?
+- Quais equipamentos apresentam pior desempenho em confiabilidade?
+- Quanto as falhas estão custando para a operação?
+- Quais ações de manutenção devem ser priorizadas para reduzir paradas não programadas?
+
+## Os 5 pilares
+
+1. **Engenharia de Dados** — pipelines de ingestão, transformação e modelagem (Python, Supabase/Postgres, dbt, Airflow). *(Fase atual — ver [docs/architecture.md](docs/architecture.md))*
+2. **Analytics de Confiabilidade** — MTBF, MTTR, disponibilidade, taxa de falha, custos.
+3. **Ciência de Dados** — predição de falhas, RUL, detecção de anomalias.
+4. **Disponibilização** — dashboards Power BI, API, modelos versionados.
+5. **IA Generativa** — copiloto de manutenção com RAG.
+
+## Fontes de dados
+
+| # | Fonte | Origem |
+|---|---|---|
+| 1 | NASA C-MAPSS (FD004) — séries de sensores de degradação | Dataset público, ver [data/raw/cmapss/README.md](data/raw/cmapss/README.md) |
+| 2 | Logs de Manutenção | Sintético, correlacionado aos eventos de falha do C-MAPSS |
+| 3 | Cadastro de Ativos | Sintético, estilo SAP S/4HANA (módulo PM) |
+| 4 | Produção | Sintético |
+| 5 | Dados Financeiros de Custos de Manutenção | Sintético, estilo SAP FI/CO |
+| 6 | Ordens de Serviço de Manutenção | Sintético, estilo SAP S/4HANA (módulo PM) |
+
+Detalhes de schema e regras de geração em [docs/data-dictionary/](docs/data-dictionary/).
+
+## Stack
+
+Python · PostgreSQL (Supabase) · dbt · Apache Airflow (Docker Compose) · Power BI
+
+## Setup
+
+1. Crie um projeto no [Supabase](https://supabase.com) e copie a connection string (pooler em modo **session**, porta 5432 — não usar o pooler em modo transaction).
+2. Copie `.env.example` para `.env` e preencha `DATABASE_URL`.
+3. `pip install -e ".[dev]"`
+4. Baixe os arquivos do C-MAPSS FD004 seguindo [data/raw/cmapss/README.md](data/raw/cmapss/README.md).
+5. `make ingest-cmapss && make synth && make validate`
+6. `make dbt-build`
+7. `cd airflow && docker compose up -d` (ver [airflow/README](airflow) quando disponível)
+
+Ver plano detalhado da Fase 1 em [docs/architecture.md](docs/architecture.md).

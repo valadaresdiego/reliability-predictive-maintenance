@@ -1,0 +1,4 @@
+order_type,description,maintenance_strategy
+corrective,Ordem corretiva emergencial apos quebra,reactive
+preventive,Ordem preventiva de intervalo fixo,time_based
+predictive,Ordem preditiva disparada por deteccao de anomalia,condition_based
