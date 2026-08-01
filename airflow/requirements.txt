@@ -1,7 +1,22 @@
-dbt-postgres~=1.8.0
+# dbt-core/-postgres SEM o pin "~=1.8.0": esse pin resolvia para o "dbt
+# Fusion" (dbt-core 2.0.0-alpha.5), o novo motor do dbt que ainda NAO suporta
+# o adapter postgres ("InvalidConfig: The 'postgres' adapter is not yet
+# supported by dbt Fusion"). Sem pin, o pip resolve para a linha classica
+# (validado localmente: dbt-core 1.12.0 + dbt-postgres 1.11.0), que e a que
+# realmente roda contra Postgres/Supabase.
+dbt-core==1.12.0
+dbt-postgres==1.11.0
 pandas>=2.2
 numpy>=1.26
-SQLAlchemy>=2.0
 psycopg2-binary>=2.9
 python-dotenv>=1.0
 PyYAML>=6.0
+# SQLAlchemy NAO e listada aqui de proposito: o Airflow 2.9.x ja instala sua
+# propria versao (1.4.x), compativel com o ORM interno dele. Forcar
+# SQLAlchemy>=2.0 quebra o webserver/scheduler (MappedAnnotationError em
+# TaskInstance). engineering/common/db.py usa SQLAlchemy Core (Table/
+# insert/select) em vez de pandas.to_sql()/read_sql() -- essas ultimas
+# exigem SQLAlchemy>=2.0 para reconhecer a conexao (pandas.compat._optional.
+# VERSIONS), o que quebraria com o SQLAlchemy 1.4.x do Airflow. Core e
+# estavel entre 1.4/2.0, entao reaproveita a versao que o Airflow ja traz
+# tanto aqui quanto localmente (onde SQLAlchemy>=2.0 tambem funciona).
