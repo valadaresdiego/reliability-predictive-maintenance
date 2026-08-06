@@ -34,6 +34,26 @@ models:
               arguments:
                 values: ['high', 'medium', 'low']
 
+  - name: stg_asset_lifecycle_runs
+    description: >
+      Ciclos de vida (falha->reparo) de cada ativo -- N ciclos historicos
+      sinteticos + 1 ciclo atual ancorado no C-MAPSS.
+    columns:
+      - name: lifecycle_run_id
+        tests: [not_null, unique]
+      - name: asset_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_asset_master')
+                field: asset_id
+      - name: data_source
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['synthetic_history', 'cmapss_anchored']
+
   - name: stg_maintenance_logs
     description: Logs de manutencao sinteticos.
     columns:

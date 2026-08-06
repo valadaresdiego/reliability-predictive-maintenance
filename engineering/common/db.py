@@ -1,4 +1,4 @@
-"""Conexão com o Supabase/Postgres e carga idempotente (truncate + insert) em raw.*.
+"""Conexão com o Supabase/Postgres e carga idempotente (drop + create + insert) em raw.*.
 
 Usa SQLAlchemy Core diretamente (Table/insert/select) em vez de
 pandas.to_sql()/read_sql(). Motivo: pandas exige SQLAlchemy>=2.0 para
@@ -14,7 +14,7 @@ import uuid
 from datetime import datetime, timezone
 
 import pandas as pd
-from sqlalchemy import BigInteger, Boolean, Column, Float, MetaData, Table, Text, create_engine, inspect, select, text
+from sqlalchemy import BigInteger, Boolean, Column, Float, MetaData, Table, Text, create_engine, select, text
 from sqlalchemy.engine import Engine
 
 from engineering.common.config import RAW_SCHEMA, require_database_url
@@ -55,9 +55,11 @@ def write_table(
 ) -> int:
     """Carrega um DataFrame em `schema.table` de forma idempotente.
 
-    Cria a tabela na primeira execução (tipos inferidos a partir dos dtypes
-    do DataFrame); nas seguintes, trunca e reinsere (garante reprodutibilidade
-    total a cada execução, dado o volume enxuto dos datasets desta fase).
+    Sempre derruba e recria a tabela (tipos inferidos a partir dos dtypes do
+    DataFrame) antes de inserir -- garante reprodutibilidade total a cada
+    execução (dado o volume enxuto dos datasets desta fase) e evita quebrar
+    quando o schema evolui entre execuções (truncate+insert falharia com
+    "column does not exist" se novas colunas forem adicionadas ao DataFrame).
     """
     engine = engine or get_engine()
     ensure_schema(engine, schema)
@@ -73,16 +75,11 @@ def write_table(
 
     records = df.astype(object).where(df.notnull(), None).to_dict(orient="records")
 
-    # Uma unica conexao/transacao para todo o write (inclusive o has_table
-    # check) -- usar inspect(engine) separadamente abre sua propria conexao,
-    # que pode ficar "idle in transaction" e travar o TRUNCATE/INSERT
-    # seguinte por lock.
     with engine.begin() as conn:
-        table_exists = inspect(conn).has_table(table, schema=schema)
-        if not table_exists:
-            sa_table.create(conn)
-        else:
-            conn.execute(text(f'TRUNCATE TABLE "{schema}"."{table}"'))
+        # CASCADE: views do dbt (staging/intermediate) dependem de raw.* --
+        # sao baratas de recriar, o proximo `dbt build` reconstroi tudo.
+        conn.execute(text(f'DROP TABLE IF EXISTS "{schema}"."{table}" CASCADE'))
+        sa_table.create(conn)
         if records:
             conn.execute(sa_table.insert(), records)
 

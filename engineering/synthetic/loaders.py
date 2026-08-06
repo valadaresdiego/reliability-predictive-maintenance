@@ -1,10 +1,11 @@
-"""Carga dos DataFrames sinteticos em raw.* (truncate + insert idempotente)."""
+"""Carga dos DataFrames sinteticos em raw.* (drop+create idempotente, ver db.py)."""
 import pandas as pd
 
 from engineering.common.db import write_table
 
 _TABLE_NAMES = {
     "asset_master": "asset_master",
+    "lifecycle_runs": "asset_lifecycle_runs",
     "maintenance_logs": "maintenance_logs",
     "maintenance_orders": "maintenance_orders",
     "production": "production",

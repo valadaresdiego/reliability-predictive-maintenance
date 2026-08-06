@@ -3,8 +3,8 @@ version: 2
 models:
   - name: dim_asset
     description: >
-      Dimensao de ativos. Smoke test da camada mart nesta fase — KPIs de
-      confiabilidade (MTBF, MTTR, disponibilidade) sao construidos na Fase 2.
+      Dimensao de ativos, base para os marts de confiabilidade da Fase 2
+      (mart_reliability_by_asset/by_segment/monthly).
     columns:
       - name: asset_id
         tests: [not_null, unique]
@@ -21,3 +21,29 @@ models:
               arguments:
                 to: ref('dim_asset')
                 field: asset_id
+
+  - name: mart_reliability_by_asset
+    description: >
+      KPIs de confiabilidade por ativo (MTBF, MTTR, disponibilidade, taxa de
+      falha, custos). Grao: asset_id (497 linhas). Colunas de razao nao sao
+      aditivas -- ver comentario no .sql.
+    columns:
+      - name: asset_id
+        tests: [not_null, unique]
+
+  - name: mart_reliability_by_segment
+    description: >
+      KPIs de confiabilidade agregados por (equipment_type, plant_code,
+      criticality) -- visao fleet-level, so combinacoes observadas.
+    columns:
+      - name: equipment_type
+        tests: [not_null]
+
+  - name: mart_reliability_monthly
+    description: >
+      Serie temporal mensal de producao/disponibilidade/custo por ativo.
+      Grao: (asset_id, year_month). Atributos do ativo desnormalizados para
+      slicing direto no Power BI.
+    columns:
+      - name: asset_id
+        tests: [not_null]

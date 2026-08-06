@@ -1,0 +1,41 @@
+version: 2
+
+models:
+  - name: int_reliability__lifecycle_runs_enriched
+    description: Ciclos de vida enriquecidos com atributos do ativo. Fonte de MTBF na Fase 2.
+    columns:
+      - name: lifecycle_run_id
+        tests: [not_null, unique]
+      - name: asset_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_asset')
+                field: asset_id
+
+  - name: int_maintenance__order_enriched
+    description: Ordens de manutencao enriquecidas com atributos do ativo e downtime calculado. Fonte de MTTR e custos na Fase 2.
+    columns:
+      - name: order_id
+        tests: [not_null, unique]
+      - name: asset_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_asset')
+                field: asset_id
+
+  - name: int_production__daily_enriched
+    description: Producao diaria enriquecida com atributos do ativo. Fonte de disponibilidade e serie mensal na Fase 2.
+    columns:
+      - name: production_id
+        tests: [not_null, unique]
+      - name: asset_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_asset')
+                field: asset_id

@@ -1,4 +1,4 @@
-"""Orquestra a geracao (e opcionalmente a carga) dos 5 datasets sinteticos.
+"""Orquestra a geracao (e opcionalmente a carga) dos 6 datasets sinteticos.
 
 Uso: python -m engineering.synthetic.run_all [--raw-dir DIR] [--no-load]
 """
@@ -12,6 +12,7 @@ from engineering.ingestion.cmapss.transform import combine_cycles, enforce_dtype
 from engineering.synthetic.context import load_context
 from engineering.synthetic.generators.asset_master import generate_asset_master
 from engineering.synthetic.generators.finance_costs import generate_finance_costs
+from engineering.synthetic.generators.lifecycle import generate_asset_lifecycles
 from engineering.synthetic.generators.maintenance_logs import generate_maintenance_logs
 from engineering.synthetic.generators.maintenance_orders import generate_maintenance_orders
 from engineering.synthetic.generators.production import generate_production
@@ -28,14 +29,18 @@ def generate_all(raw_dir: Path = CMAPSS_RAW_DIR, seed: int | None = None) -> dic
     rul = read_rul_file(raw_dir / "RUL_FD004.txt")
     cycles = combine_cycles(train, test)
 
-    asset_master = generate_asset_master(cycles, ctx)
-    maintenance_logs = generate_maintenance_logs(asset_master, rul, ctx)
-    maintenance_orders = generate_maintenance_orders(asset_master, maintenance_logs, ctx)
+    asset_master_partial = generate_asset_master(cycles, ctx)
+    lifecycle_runs, asset_overrides = generate_asset_lifecycles(asset_master_partial, rul, ctx)
+    asset_master = asset_master_partial.merge(asset_overrides, on="asset_id", how="left")
+
+    maintenance_logs = generate_maintenance_logs(asset_master, lifecycle_runs, ctx)
+    maintenance_orders = generate_maintenance_orders(asset_master, lifecycle_runs, maintenance_logs, ctx)
     production = generate_production(asset_master, maintenance_orders, ctx)
     finance_costs = generate_finance_costs(maintenance_orders, ctx)
 
     return {
         "asset_master": asset_master,
+        "lifecycle_runs": lifecycle_runs,
         "maintenance_logs": maintenance_logs,
         "maintenance_orders": maintenance_orders,
         "production": production,
@@ -44,7 +49,7 @@ def generate_all(raw_dir: Path = CMAPSS_RAW_DIR, seed: int | None = None) -> dic
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Gera (e carrega) os 5 datasets sinteticos")
+    parser = argparse.ArgumentParser(description="Gera (e carrega) os 6 datasets sinteticos")
     parser.add_argument("--raw-dir", type=Path, default=CMAPSS_RAW_DIR)
     parser.add_argument("--no-load", action="store_true", help="Apenas gera, nao grava no banco")
     args = parser.parse_args()

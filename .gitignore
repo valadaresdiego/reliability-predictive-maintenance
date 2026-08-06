@@ -23,6 +23,9 @@ dbt/reliability_dbt/target/
 dbt/reliability_dbt/dbt_packages/
 dbt/reliability_dbt/logs/
 dbt/reliability_dbt/profiles/.user.yml
+# dbt gerado quando rodado a partir da raiz do repo (fora de dbt/reliability_dbt/)
+/logs/
+/target/
 
 # Airflow
 airflow/logs/

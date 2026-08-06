@@ -15,8 +15,8 @@ Mais do que um modelo de Machine Learning, o objetivo é demonstrar a capacidade
 
 ## Os 5 pilares
 
-1. **Engenharia de Dados** — pipelines de ingestão, transformação e modelagem (Python, Supabase/Postgres, dbt, Airflow). *(Fase atual — ver [docs/architecture.md](docs/architecture.md))*
-2. **Analytics de Confiabilidade** — MTBF, MTTR, disponibilidade, taxa de falha, custos.
+1. **Engenharia de Dados** — pipelines de ingestão, transformação e modelagem (Python, Supabase/Postgres, dbt, Airflow).
+2. **Analytics de Confiabilidade** — MTBF, MTTR, disponibilidade, taxa de falha, custos. *(Fase atual — ver [docs/architecture.md](docs/architecture.md))*
 3. **Ciência de Dados** — predição de falhas, RUL, detecção de anomalias.
 4. **Disponibilização** — dashboards Power BI, API, modelos versionados.
 5. **IA Generativa** — copiloto de manutenção com RAG.
@@ -31,6 +31,7 @@ Mais do que um modelo de Machine Learning, o objetivo é demonstrar a capacidade
 | 4 | Produção | Sintético |
 | 5 | Dados Financeiros de Custos de Manutenção | Sintético, estilo SAP FI/CO |
 | 6 | Ordens de Serviço de Manutenção | Sintético, estilo SAP S/4HANA (módulo PM) |
+| 7 | Ciclos de Vida do Ativo (histórico multi-falha) | Sintético, fonte de MTBF/MTTR reais por ativo |
 
 Detalhes de schema e regras de geração em [docs/data-dictionary/](docs/data-dictionary/).
 

@@ -30,8 +30,8 @@ def generate_production(
 
     orders_by_asset = {
         asset_id: grp.assign(
-            actual_start=pd.to_datetime(grp["actual_start"]),
-            actual_end=pd.to_datetime(grp["actual_end"]),
+            actual_start=pd.to_datetime(grp["actual_start"], format="ISO8601"),
+            actual_end=pd.to_datetime(grp["actual_end"], format="ISO8601"),
         )
         for asset_id, grp in maintenance_orders_df.groupby("asset_id")
     }
@@ -50,9 +50,10 @@ def generate_production(
         plant_code = asset["plant_code"]
         criticality = asset["criticality"]
         install_date = date.fromisoformat(asset["install_date"])
+        current_cycle_start_date = date.fromisoformat(asset["current_cycle_start_date"])
         max_cycle = int(asset["cmapss_max_cycle"])
 
-        end_date = install_date + timedelta(days=max_cycle * cycle_to_days + _POST_FAILURE_BUFFER_DAYS)
+        end_date = current_cycle_start_date + timedelta(days=max_cycle * cycle_to_days + _POST_FAILURE_BUFFER_DAYS)
         asset_orders = orders_by_asset.get(asset_id)
         baseline = baseline_by_criticality[criticality]
 

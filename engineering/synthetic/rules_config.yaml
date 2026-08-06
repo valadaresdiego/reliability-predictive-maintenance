@@ -1,18 +1,28 @@
-# Regras de negocio para geracao determinística dos 5 datasets sintéticos,
+# Regras de negocio para geracao determinística dos 6 datasets sintéticos,
 # correlacionados aos eventos reais de degradacao/falha do C-MAPSS FD004.
 seed: 42
 
 # Escala de tempo: 1 ciclo C-MAPSS ~= 1 dia de operacao
 cycle_to_calendar_days: 1
-install_date_start: "2022-01-01"
-install_date_span_days: 1095  # ~3 anos, escalonado entre os ativos
+current_cycle_start_date_start: "2022-01-01"
+current_cycle_start_span_days: 1095  # ~3 anos, escalonado entre os ativos
+
+# Historico de vida do ativo (ciclos falha->reparo ANTERIORES ao ciclo atual,
+# que continua ancorado 1:1 no C-MAPSS). Sem serie de sensores associada --
+# ver docs/data-dictionary/asset_lifecycle_runs.md.
+historical_failures_by_criticality:
+  high: [3, 5]
+  medium: [2, 3]
+  low: [1, 2]
+historical_cycle_length_cycles_min: 120  # calibrado pela distribuicao real do train FD004 (min 128, mediana 234, max 543)
+historical_cycle_length_cycles_max: 400
+inter_cycle_gap_days_min: 1
+inter_cycle_gap_days_max: 3
 
 # Logs de manutencao
 inspection_interval_cycles: 10
 anomaly_lead_cycles_min: 20
 anomaly_lead_cycles_max: 40
-repair_lag_days_min: 2
-repair_lag_days_max: 7
 
 # Ordens de manutencao
 preventive_interval_cycles_min: 45

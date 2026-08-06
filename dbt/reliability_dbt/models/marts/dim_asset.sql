@@ -11,5 +11,7 @@ select
     cost_center,
     criticality,
     install_date,
+    current_cycle_start_date,
+    n_historical_failures,
     status
 from {{ ref('stg_asset_master') }}

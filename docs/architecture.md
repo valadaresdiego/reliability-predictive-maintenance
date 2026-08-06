@@ -4,8 +4,8 @@
 
 | Fase | Pilar | Escopo |
 |---|---|---|
-| 1 | Engenharia de Dados | Ingestão do C-MAPSS + geração de dados sintéticos (5 datasets) + modelagem dbt (staging/intermediate/marts mínimas) + orquestração Airflow. **Fase atual.** |
-| 2 | Analytics de Confiabilidade | Marts dbt de KPIs: MTBF, MTTR, disponibilidade, taxa de falha, custo por hora de parada. |
+| 1 | Engenharia de Dados | Ingestão do C-MAPSS + geração de dados sintéticos (6 datasets, incl. histórico multi-falha) + modelagem dbt (staging/intermediate/marts mínimas) + orquestração Airflow. |
+| 2 | Analytics de Confiabilidade | Marts dbt de KPIs: MTBF, MTTR, disponibilidade, taxa de falha, custo por hora de parada, por ativo/segmento/mês. **Fase atual.** |
 | 3 | Ciência de Dados | Modelos de predição de falha, estimativa de RUL, detecção de anomalias sobre as séries de sensores. |
 | 4 | Disponibilização | Dashboards Power BI, API de predição, registro de modelos versionados. |
 | 5 | IA Generativa | Copiloto de manutenção com RAG (documentação técnica + KPIs/sinais estruturados). |
@@ -30,7 +30,9 @@ Geradores sintéticos ──┘                                                 
 
 ### Correlação entre C-MAPSS e dados sintéticos
 
-O C-MAPSS não tem ordens de manutenção — cada `unit_number` é mapeada 1:1 para um ativo sintético (`asset_master`), e os eventos de degradação/falha reais das séries de sensores (ciclo de início de anomalia, ciclo de falha `max_cycle`) disparam determinística e proporcionalmente a geração dos demais 5 datasets (logs, ordens, produção, custos). Ver regras completas em [docs/data-dictionary/](data-dictionary/) e `engineering/synthetic/rules_config.yaml`.
+O C-MAPSS não tem ordens de manutenção — cada `unit_number` é mapeada 1:1 para um ativo sintético (`asset_master`), e os eventos de degradação/falha reais das séries de sensores (ciclo de início de anomalia, ciclo de falha `max_cycle`) disparam determinística e proporcionalmente a geração dos demais datasets (logs, ordens, produção, custos). Ver regras completas em [docs/data-dictionary/](data-dictionary/) e `engineering/synthetic/rules_config.yaml`.
+
+**Histórico multi-ciclo**: cada ativo não tem só 1 falha — tem um **histórico de vida** com `n_historical_failures` ciclos falha→reparo sintéticos (sorteados por criticidade, ver `raw.asset_lifecycle_runs`) antes do **ciclo atual**, que é o único ancorado 1:1 no C-MAPSS. Isso existe para que MTBF/MTTR na Fase 2 sejam médias estatisticamente reais (não uma "média" de 1 amostra). Os ciclos históricos não têm série de sensores associada — só existem no histórico de manutenção sintético (`data_source='synthetic_history'`), enquanto `raw.cmapss_cycles`/`raw.cmapss_rul` permanecem **intocados**, reservados para a Fase 3 (predição de falha/RUL). Essa separação é deliberada e sinalizada explicitamente (`asset_lifecycle_runs.data_source`, `cmapss_cycle`/`cmapss_cycle_reference` nulos em eventos históricos) para nunca confundir dado sintético de manutenção com dado real de telemetria.
 
 ### Por que essa separação de schemas
 

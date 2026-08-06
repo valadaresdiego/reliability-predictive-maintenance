@@ -31,8 +31,8 @@ def generate_asset_master(cycles_df: pd.DataFrame, ctx: SyntheticContext) -> pd.
     equipment_type_choices = ctx.equipment_types["equipment_type"].tolist()
     plant_choices = ctx.plants["plant_code"].tolist()
 
-    install_start = datetime.fromisoformat(rules["install_date_start"])
-    span_days = rules["install_date_span_days"]
+    cycle_start_base = datetime.fromisoformat(rules["current_cycle_start_date_start"])
+    span_days = rules["current_cycle_start_span_days"]
 
     rows = []
     for i, row in max_cycle.iterrows():
@@ -40,8 +40,8 @@ def generate_asset_master(cycles_df: pd.DataFrame, ctx: SyntheticContext) -> pd.
         plant_code = rng.choice(plant_choices)
         base_criticality = equipment_types.loc[equipment_type, "criticality_default"]
 
-        install_offset_days = int((i / max(n - 1, 1)) * span_days + rng.integers(0, 15))
-        install_date = install_start + timedelta(days=install_offset_days)
+        cycle_start_offset_days = int((i / max(n - 1, 1)) * span_days + rng.integers(0, 15))
+        current_cycle_start_date = cycle_start_base + timedelta(days=cycle_start_offset_days)
 
         rows.append(
             {
@@ -57,7 +57,7 @@ def generate_asset_master(cycles_df: pd.DataFrame, ctx: SyntheticContext) -> pd.
                 "functional_location": f"{plant_code}-{equipment_type[:4].upper()}-{i + 1:03d}",
                 "cost_center": f"CC-{plant_code}-{rng.integers(100, 999)}",
                 "criticality": base_criticality,
-                "install_date": install_date.date().isoformat(),
+                "current_cycle_start_date": current_cycle_start_date.date().isoformat(),
                 "status": "active",
             }
         )

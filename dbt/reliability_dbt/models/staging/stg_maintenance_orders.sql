@@ -16,5 +16,7 @@ select
     total_cost,
     currency,
     cmapss_unit_number,
-    cmapss_cycle_reference
+    cmapss_cycle_reference,
+    lifecycle_seq,
+    is_current_lifecycle
 from {{ source('raw', 'maintenance_orders') }}

@@ -27,6 +27,13 @@ sources:
         columns:
           - name: asset_id
             tests: [not_null, unique]
+      - name: asset_lifecycle_runs
+        description: >
+          Ciclos de vida (falha->reparo) de cada ativo -- N ciclos historicos
+          sinteticos + 1 ciclo atual ancorado no C-MAPSS. Fonte de MTBF/MTTR.
+        columns:
+          - name: lifecycle_run_id
+            tests: [not_null, unique]
       - name: maintenance_logs
         description: Logs de manutencao sinteticos correlacionados a degradacao real do C-MAPSS.
         columns:
