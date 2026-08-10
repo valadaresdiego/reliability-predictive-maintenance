@@ -49,4 +49,23 @@ Python · PostgreSQL (Supabase) · dbt · Apache Airflow (Docker Compose) · Pow
 6. `make dbt-build` (ver [dbt/README.md](dbt/README.md))
 7. `cd airflow && docker compose up -d --build` (ver [airflow/README.md](airflow/README.md))
 
-Ver plano detalhado da Fase 1 em [docs/architecture.md](docs/architecture.md).
+## Qualidade
+
+| Comando | O que roda |
+|---|---|
+| `make lint` | ruff sobre `engineering/`, `tests/`, `airflow/dags/` |
+| `make test` | pytest — roda offline, sem banco, com fixtures versionadas |
+| `make dbt-build` | 17 modelos + 90 testes dbt (genéricos e singulares) |
+| `make dbt-freshness` | freshness das 8 sources em `raw` |
+
+O CI ([.github/workflows/](.github/workflows/)) usa path filters: mudança em
+`dbt/` roda o workflow do dbt, mudança em `engineering/` roda os dois. O
+workflow do dbt sobe um `postgres:16` efêmero e reproduz o pipeline inteiro
+(ingestão → geração sintética → validação → `dbt build`) sem tocar o Supabase e
+sem precisar de nenhum secret.
+
+## Documentação
+
+- [docs/architecture.md](docs/architecture.md) — visão das 5 fases e fluxo de dados
+- [docs/data-dictionary/](docs/data-dictionary/) — schema e regras de geração de cada dataset
+- [docs/adr/](docs/adr/) — decisões de arquitetura (monorepo, SQLAlchemy Core, pin do dbt, pooler do Supabase, histórico sintético)

@@ -22,28 +22,152 @@ models:
                 to: ref('dim_asset')
                 field: asset_id
 
+  # Os tres marts de confiabilidade sao a fronteira publica da camada
+  # analitica -- o que a Fase 4 (Power BI) e a Fase 5 (copiloto) consomem.
+  # Por isso tem `contract: enforced`: uma mudanca de tipo ou uma coluna
+  # removida quebra o build aqui, em vez de quebrar silenciosamente um
+  # dashboard. E o que torna a fronteira real, mais do que o layout de pastas
+  # (ver docs/adr/0001-monorepo.md).
   - name: mart_reliability_by_asset
     description: >
       KPIs de confiabilidade por ativo (MTBF, MTTR, disponibilidade, taxa de
       falha, custos). Grao: asset_id (497 linhas). Colunas de razao nao sao
-      aditivas -- ver comentario no .sql.
+      aditivas -- para re-agregar use as somas brutas e recalcule a razao.
+    config:
+      contract:
+        enforced: true
     columns:
       - name: asset_id
+        data_type: text
         tests: [not_null, unique]
+      - name: equipment_type
+        data_type: text
+      - name: plant_code
+        data_type: text
+      - name: criticality
+        data_type: text
+      - name: cmapss_dataset_split
+        description: Metadado de linhagem (split original do C-MAPSS), nao dimensao de segmentacao.
+        data_type: text
+      - name: install_date
+        description: Inicio real da vida do ativo, recuado pelos ciclos historicos sinteticos.
+        data_type: date
+      - name: current_cycle_start_date
+        description: Inicio do ciclo atual, o unico ancorado no C-MAPSS.
+        data_type: date
+      - name: n_failures_total
+        data_type: bigint
+      - name: total_uptime_days
+        data_type: numeric
+      - name: mtbf_days
+        description: NULL quando o ativo nao tem falha registrada (indefinido, nao zero).
+        data_type: numeric
+      - name: n_repairs
+        data_type: bigint
+      - name: total_downtime_hours_corrective
+        data_type: numeric
+      - name: mttr_hours
+        data_type: numeric
+      - name: availability_pct
+        data_type: double precision
+      - name: days_since_last_failure
+        description: Referenciado ao max(production_date) da frota, nunca a current_date.
+        data_type: integer
+      - name: total_cost
+        data_type: double precision
+      - name: total_cost_preventive
+        data_type: double precision
+      - name: total_cost_predictive
+        data_type: double precision
+      - name: total_cost_corrective
+        data_type: double precision
+      - name: cost_per_downtime_hour
+        data_type: double precision
+      - name: failure_rate_per_year
+        data_type: numeric
+      - name: total_production_lost
+        data_type: double precision
 
   - name: mart_reliability_by_segment
     description: >
       KPIs de confiabilidade agregados por (equipment_type, plant_code,
       criticality) -- visao fleet-level, so combinacoes observadas.
+    config:
+      contract:
+        enforced: true
     columns:
       - name: equipment_type
+        data_type: text
         tests: [not_null]
+      - name: plant_code
+        data_type: text
+      - name: criticality
+        data_type: text
+      - name: asset_count
+        data_type: bigint
+      - name: n_failures_total
+        data_type: bigint
+      - name: total_uptime_days
+        data_type: numeric
+      - name: mtbf_days
+        data_type: numeric
+      - name: n_repairs
+        data_type: bigint
+      - name: total_downtime_hours_corrective
+        data_type: numeric
+      - name: mttr_hours
+        data_type: numeric
+      - name: availability_pct
+        data_type: double precision
+      - name: total_cost
+        data_type: double precision
+      - name: total_cost_preventive
+        data_type: double precision
+      - name: total_cost_predictive
+        data_type: double precision
+      - name: total_cost_corrective
+        data_type: double precision
+      - name: cost_per_downtime_hour
+        data_type: double precision
+      - name: failure_rate_per_year
+        data_type: numeric
+      - name: total_production_lost
+        data_type: double precision
 
   - name: mart_reliability_monthly
     description: >
       Serie temporal mensal de producao/disponibilidade/custo por ativo.
       Grao: (asset_id, year_month). Atributos do ativo desnormalizados para
       slicing direto no Power BI.
+    config:
+      contract:
+        enforced: true
     columns:
       - name: asset_id
+        data_type: text
         tests: [not_null]
+      - name: equipment_type
+        data_type: text
+      - name: plant_code
+        data_type: text
+      - name: criticality
+        data_type: text
+      - name: year_month
+        description: Primeiro dia do mes. Ordens sao bucketizadas por actual_start.
+        data_type: date
+      - name: planned_volume
+        data_type: double precision
+      - name: produced_volume
+        data_type: double precision
+      - name: lost_volume
+        data_type: double precision
+      - name: downtime_hours
+        data_type: double precision
+      - name: days_in_month
+        data_type: bigint
+      - name: availability_pct
+        data_type: double precision
+      - name: n_failure_events_in_month
+        data_type: bigint
+      - name: total_cost_in_month
+        data_type: double precision

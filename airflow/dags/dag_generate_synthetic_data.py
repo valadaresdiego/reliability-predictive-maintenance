@@ -1,16 +1,14 @@
-"""Gera e carrega os 5 datasets sinteticos correlacionados ao C-MAPSS, e valida integridade referencial."""
-from datetime import datetime
-
+"""Gera e carrega os 6 datasets sinteticos correlacionados ao C-MAPSS, e valida integridade referencial."""
 from airflow.decorators import dag, task
-
-RAW_DIR = "/opt/airflow/data/raw/cmapss"
+from common import DEFAULT_ARGS, RAW_DIR, START_DATE
 
 
 @dag(
     dag_id="generate_synthetic_data",
     schedule=None,
-    start_date=datetime(2024, 1, 1),
+    start_date=START_DATE,
     catchup=False,
+    default_args=DEFAULT_ARGS,
     tags=["phase1", "synthetic"],
 )
 def generate_synthetic_data():
@@ -18,12 +16,13 @@ def generate_synthetic_data():
     def generate_and_load():
         from pathlib import Path
 
+        from engineering.common.logging_utils import get_logger
         from engineering.synthetic.loaders import load_all
         from engineering.synthetic.run_all import generate_all
 
         datasets = generate_all(Path(RAW_DIR))
         counts = load_all(datasets)
-        print(f"Linhas carregadas: {counts}")
+        get_logger(__name__).info("Linhas carregadas: %s", counts)
 
     @task
     def validate_referential_integrity():

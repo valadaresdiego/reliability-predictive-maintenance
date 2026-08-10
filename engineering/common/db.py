@@ -11,10 +11,21 @@ sempre que roda dentro do container. SQLAlchemy Core (Table/insert/select) é
 estável entre 1.4 e 2.0 e funciona igual nos dois ambientes.
 """
 import uuid
-from datetime import UTC, datetime
 
 import pandas as pd
-from sqlalchemy import BigInteger, Boolean, Column, Float, MetaData, Table, Text, create_engine, select, text
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    Column,
+    DateTime,
+    Float,
+    MetaData,
+    Table,
+    Text,
+    create_engine,
+    select,
+    text,
+)
 from sqlalchemy.engine import Engine
 
 from engineering.common.config import RAW_SCHEMA, require_database_url
@@ -44,6 +55,8 @@ def _sqlalchemy_type_for_series(series: pd.Series):
         return BigInteger
     if pd.api.types.is_float_dtype(series):
         return Float
+    if pd.api.types.is_datetime64_any_dtype(series):
+        return DateTime(timezone=True)
     return Text
 
 
@@ -66,7 +79,10 @@ def write_table(
 
     batch_id = str(uuid.uuid4())
     df = df.copy()
-    df["_ingested_at"] = datetime.now(UTC).isoformat()
+    # timestamptz, nao string ISO: e o loaded_at_field das source freshness do
+    # dbt (ver models/staging/_staging__sources.yml), que precisa comparar
+    # datas de verdade.
+    df["_ingested_at"] = pd.Timestamp.now(tz="UTC")
     df["_batch_id"] = batch_id
 
     metadata = MetaData()

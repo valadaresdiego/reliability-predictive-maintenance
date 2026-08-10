@@ -4,6 +4,15 @@ sources:
   - name: raw
     schema: raw
     description: Landing zone carregada pelos scripts Python de engenharia de dados (engineering/).
+    # _ingested_at (timestamptz) e gravado por engineering/common/db.py em toda
+    # tabela carregada. Os limiares sao frouxos de proposito: o pipeline roda
+    # sob demanda (schedule=None nos DAGs), entao freshness aqui serve para
+    # detectar uma landing zone abandonada, nao para policiar um SLA horario.
+    # Rodar com `dbt source freshness`.
+    freshness:
+      warn_after: {count: 7, period: day}
+      error_after: {count: 30, period: day}
+    loaded_at_field: _ingested_at
     tables:
       - name: cmapss_cycles
         description: Ciclos operacionais do NASA C-MAPSS FD004 (train + test).

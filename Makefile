@@ -1,4 +1,4 @@
-.PHONY: install lint format ingest-cmapss synth validate dbt-run dbt-test dbt-build airflow-up airflow-down test
+.PHONY: install lint format ingest-cmapss synth validate dbt-run dbt-test dbt-build dbt-freshness airflow-up airflow-down test
 
 install:
 	pip install -e ".[dev]"
@@ -27,6 +27,9 @@ dbt-test:
 
 dbt-build:
 	cd dbt/reliability_dbt && dbt build
+
+dbt-freshness:
+	cd dbt/reliability_dbt && dbt source freshness
 
 airflow-up:
 	cd airflow && docker compose up -d

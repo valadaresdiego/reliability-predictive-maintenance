@@ -1,18 +1,17 @@
 """Roda o projeto dbt por camada: seed -> staging (run+test) -> intermediate (run+test) -> marts (run+test)."""
-from datetime import datetime
-
 from airflow.decorators import dag
 from airflow.operators.bash import BashOperator
+from common import DBT_DIR, DEFAULT_ARGS, START_DATE
 
-DBT_DIR = "/opt/airflow/dbt/reliability_dbt"
 DBT_ENV = {"DBT_PROFILES_DIR": f"{DBT_DIR}/profiles"}
 
 
 @dag(
     dag_id="run_dbt",
     schedule=None,
-    start_date=datetime(2024, 1, 1),
+    start_date=START_DATE,
     catchup=False,
+    default_args=DEFAULT_ARGS,
     tags=["phase1", "dbt"],
 )
 def run_dbt():
@@ -31,6 +30,9 @@ def run_dbt():
     dbt_test_intermediate = bash_task("dbt_test_intermediate", "dbt test --select intermediate")
     dbt_run_marts = bash_task("dbt_run_marts", "dbt run --select marts")
     dbt_test_marts = bash_task("dbt_test_marts", "dbt test --select marts")
+    # Nao ha task separada para os testes singulares: `--select <camada>` ja
+    # arrasta os testes que dependem dos modelos selecionados, e a uniao das
+    # tres camadas cobre os 10 (verificado com `dbt ls --resource-type test`).
 
     (
         dbt_seed

@@ -9,7 +9,11 @@ x-airflow-common: &airflow-common
     AIRFLOW__CORE__DEFAULT_TIMEZONE: utc
     AIRFLOW__WEBSERVER__EXPOSE_CONFIG: 'true'
     PYTHONPATH: /opt/airflow
-    AIRFLOW_CONN_SUPABASE_POSTGRES: ${AIRFLOW_CONN_SUPABASE_POSTGRES:-}
+    # Nao ha AIRFLOW_CONN_*: os DAGs nao usam Connections do Airflow (nenhum
+    # BaseHook/get_connection no codigo). O acesso ao Supabase e feito por
+    # engineering/common/db.py e pelo profiles.yml do dbt, ambos lendo as
+    # variaveis abaixo. Uma AIRFLOW_CONN_SUPABASE_POSTGRES declarada aqui e
+    # nunca consumida existia antes e so confundia.
     DATABASE_URL: ${DATABASE_URL:-}
     SUPABASE_DB_HOST: ${SUPABASE_DB_HOST:-}
     SUPABASE_DB_PORT: ${SUPABASE_DB_PORT:-5432}
@@ -22,8 +26,9 @@ x-airflow-common: &airflow-common
     - ./plugins:/opt/airflow/plugins
     - ./logs:/opt/airflow/logs
     - ../engineering:/opt/airflow/engineering
+    # ../dbt ja inclui os seeds (dbt/reliability_dbt/seeds/), que antes eram
+    # montados a parte como ../reference_data.
     - ../dbt:/opt/airflow/dbt
-    - ../reference_data:/opt/airflow/reference_data
     - ../data:/opt/airflow/data
   user: "${AIRFLOW_UID:-50000}:0"
   depends_on: &airflow-common-depends-on

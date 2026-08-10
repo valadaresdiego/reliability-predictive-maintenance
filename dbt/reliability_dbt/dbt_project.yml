@@ -5,7 +5,7 @@ config-version: 2
 profile: 'reliability_dbt'
 
 model-paths: ["models"]
-seed-paths: ["../../reference_data"]
+seed-paths: ["seeds"]
 test-paths: ["tests"]
 macro-paths: ["macros"]
 clean-targets:

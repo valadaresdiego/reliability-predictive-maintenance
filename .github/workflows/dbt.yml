@@ -9,13 +9,11 @@ on:
     branches: [main]
     paths:
       - 'dbt/**'
-      - 'reference_data/**'
       - 'engineering/**'
       - '.github/workflows/dbt.yml'
   pull_request:
     paths:
       - 'dbt/**'
-      - 'reference_data/**'
       - 'engineering/**'
       - '.github/workflows/dbt.yml'
 
@@ -77,6 +75,10 @@ jobs:
       - name: dbt build
         working-directory: dbt/reliability_dbt
         run: dbt build --target ci --no-partial-parse
+
+      - name: dbt source freshness
+        working-directory: dbt/reliability_dbt
+        run: dbt source freshness --target ci
 
       - name: dbt docs
         working-directory: dbt/reliability_dbt

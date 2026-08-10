@@ -1,6 +1,8 @@
-# Airflow (Docker Compose) — Fase 1
+# Airflow (Docker Compose)
 
-Orquestra a Fase 1 (Engenharia de Dados) via `LocalExecutor`. O metastore do Airflow roda em um Postgres **próprio** neste compose — não usa o Supabase, que é reservado como destino dos dados de negócio (`raw.*` e schemas do dbt).
+Orquestra o pipeline via `LocalExecutor`. O metastore do Airflow roda em um
+Postgres **próprio** neste compose — não usa o Supabase, que é reservado como
+destino dos dados de negócio (`raw.*` e schemas do dbt).
 
 ## Setup
 
@@ -14,14 +16,26 @@ Orquestra a Fase 1 (Engenharia de Dados) via `LocalExecutor`. O metastore do Air
 | DAG | O que faz |
 |---|---|
 | `ingest_cmapss` | Ingestão do C-MAPSS FD004 em `raw.cmapss_cycles`/`raw.cmapss_rul` + validação de contagens. |
-| `generate_synthetic_data` | Gera e carrega os 5 datasets sintéticos (asset_master, logs, orders, production, finance_costs) + validação de integridade referencial. Depende logicamente do anterior (usa `max_cycle` por unit). |
-| `run_dbt` | `dbt seed` + `dbt run`/`test` por camada (staging → intermediate → marts). |
-| `phase1_master` | Encadeia os três acima (via `TriggerDagRunOperator`, aguardando conclusão) — ponto de entrada único e idempotente para reproduzir a Fase 1 do zero. |
+| `generate_synthetic_data` | Gera e carrega os **6** datasets sintéticos (`asset_master`, `asset_lifecycle_runs`, `maintenance_logs`, `maintenance_orders`, `production`, `finance_costs`) + validação de integridade referencial. Depende logicamente do anterior (usa `max_cycle` por unit). |
+| `run_dbt` | `dbt seed` + `dbt run`/`test` por camada (staging → intermediate → marts). Os testes singulares entram junto: `--select <camada>` já arrasta os testes que dependem dos modelos selecionados. |
+| `phase1_master` | Encadeia os três acima (via `TriggerDagRunOperator`, aguardando conclusão) — ponto de entrada único e idempotente para reproduzir o pipeline do zero. |
 
-Rode `phase1_master` manualmente pela UI (ou `airflow dags trigger phase1_master` dentro do container) para executar a Fase 1 de ponta a ponta.
+Rode `phase1_master` manualmente pela UI (ou `airflow dags trigger phase1_master` dentro do container).
+
+## Confiabilidade das tasks
+
+`dags/common.py` centraliza os `default_args`: `retries=2` com backoff
+exponencial a partir de 5 min e `execution_timeout` de 45 min por task (2 h nos
+triggers do `phase1_master`, que ficam bloqueados esperando um DAG inteiro).
+
+Os 5 minutos de espera inicial não são arbitrários: o projeto Supabase no plano
+gratuito pausa sozinho após dias de inatividade e a primeira conexão depois
+disso dá timeout — exatamente o caso que uma retentativa resolve. Ver
+[ADR 0004](../docs/adr/0004-supabase-session-pooler.md).
 
 ## Notas
 
 - Conexão com o Supabase: use o pooler em modo **session** (porta 5432) ou a conexão direta — **não** o pooler em modo transaction (porta 6543), que pode quebrar `search_path`/estado de sessão usado pelo dbt.
-- `./dags`, `./plugins`, `./logs` são os volumes padrão do Airflow; `../engineering`, `../dbt`, `../reference_data` e `../data` são montados adicionalmente para os DAGs importarem o código Python e rodarem o dbt sem duplicação.
+- Credenciais chegam como variáveis de ambiente do container (consumidas por `engineering/common/db.py` e pelo `profiles.yml` do dbt). Os DAGs **não** usam Connections do Airflow — não há `BaseHook`/`get_connection` no código.
+- `./dags`, `./plugins`, `./logs` são os volumes padrão do Airflow; `../engineering`, `../dbt` e `../data` são montados adicionalmente para os DAGs importarem o código Python e rodarem o dbt sem duplicação. Os seeds do dbt vivem em `../dbt/reliability_dbt/seeds/` e vêm junto no mount de `../dbt`.
 - `PYTHONPATH=/opt/airflow` permite `import engineering.*` diretamente dentro dos DAGs.
