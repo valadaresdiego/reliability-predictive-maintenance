@@ -8,11 +8,11 @@ Sintético, estilo SAP S/4HANA — módulo PM (equipment master, `EQUI`). Uma li
 | `cmapss_unit_number` | int | FK lógica para `raw.cmapss_cycles.unit_number` |
 | `cmapss_dataset_split` | text | `'train'` ou `'test'` — de qual arquivo a unidade veio. Metadado de linhagem; a Fase 2 trata train+test como população única, a separação volta a importar só na Fase 3 (ML) |
 | `cmapss_max_cycle` | int | Ciclo de falha real (train) ou último ciclo observado (test) do C-MAPSS |
-| `equipment_type` | text | Ver `reference_data/equipment_types.csv` |
+| `equipment_type` | text | Ver `dbt/reliability_dbt/seeds/equipment_types.csv` |
 | `manufacturer` | text | Fabricante fictício |
 | `model` | text | Modelo fictício |
 | `serial_number` | text | Número de série sintético |
-| `plant_code` | text | FK para `reference_data/plants.csv` |
+| `plant_code` | text | FK para `dbt/reliability_dbt/seeds/plants.csv` |
 | `functional_location` | text | Localização funcional sintética (estilo `IFLOT`) |
 | `cost_center` | text | Centro de custo sintético (estilo `KOSTL`) |
 | `criticality` | text | `high` / `medium` / `low`, derivado de `equipment_type` + ruído |

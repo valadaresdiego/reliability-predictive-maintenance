@@ -171,3 +171,43 @@ models:
         data_type: bigint
       - name: total_cost_in_month
         data_type: double precision
+
+  - name: mart_maintenance_cost_breakdown
+    description: >
+      Decomposicao do custo de manutencao por ativo e elemento de custo (FI/CO).
+      Grao: (asset_id, cost_element). Responde "onde o dinheiro esta indo" -- os marts
+      de confiabilidade so quebram o custo por tipo de ordem.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: asset_id
+        data_type: text
+        tests: [not_null]
+      - name: equipment_type
+        data_type: text
+      - name: plant_code
+        data_type: text
+      - name: criticality
+        data_type: text
+      - name: cost_element
+        data_type: text
+        tests: [not_null]
+      - name: cost_category
+        data_type: text
+      - name: n_cost_lines
+        data_type: bigint
+      - name: total_amount
+        data_type: double precision
+      - name: amount_preventive
+        data_type: double precision
+      - name: amount_predictive
+        data_type: double precision
+      - name: amount_corrective
+        data_type: double precision
+      - name: amount_breakdown
+        description: Subconjunto de amount_corrective restrito a ordens com breakdown_indicator.
+        data_type: double precision
+      - name: pct_of_asset_cost
+        description: Participacao do elemento no custo total do ativo (0-100).
+        data_type: double precision

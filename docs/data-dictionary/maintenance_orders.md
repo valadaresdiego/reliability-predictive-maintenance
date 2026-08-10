@@ -5,7 +5,7 @@ Sintético, estilo SAP S/4HANA — módulo PM (`AUFK`: ordem de manutenção). C
 | Coluna | Tipo | Descrição |
 |---|---|---|
 | `order_id` | text | Chave primária, estilo `AUFNR` (ex. `40001234`) |
-| `order_type` | text | `corrective` / `preventive` / `predictive` — ver `reference_data/order_types.csv` |
+| `order_type` | text | `corrective` / `preventive` / `predictive` — ver `dbt/reliability_dbt/seeds/order_types.csv` |
 | `asset_id` | text | FK para `raw.asset_master.asset_id` |
 | `functional_location` | text | Copiado do ativo no momento da abertura |
 | `description` | text | Texto curto sintético (estilo `KTEXT`) |

@@ -5,7 +5,7 @@ Sintético — série diária de produção por ativo, usada na Fase 2 para calc
 | Coluna | Tipo | Descrição |
 |---|---|---|
 | `production_id` | text | Chave primária |
-| `plant_code` | text | FK para `reference_data/plants.csv` |
+| `plant_code` | text | FK para `dbt/reliability_dbt/seeds/plants.csv` |
 | `asset_id` | text | FK para `raw.asset_master.asset_id` |
 | `production_date` | date | Data de referência |
 | `planned_volume` | numeric | Volume planejado (baseline + ruído + sazonalidade leve) |

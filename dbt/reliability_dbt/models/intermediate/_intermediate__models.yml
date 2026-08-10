@@ -75,3 +75,27 @@ models:
               arguments:
                 to: ref('stg_asset_master')
                 field: asset_id
+
+  - name: int_finance__cost_lines_enriched
+    description: >
+      Linhas de custo FI/CO enriquecidas com a ordem de origem e o ativo. Fonte de
+      mart_maintenance_cost_breakdown. Inner join com as ordens: uma linha de custo sem ordem
+      correspondente e violacao de FK, ja coberta por um teste em stg_finance_costs.
+    columns:
+      - name: cost_line_id
+        tests: [not_null, unique]
+      - name: asset_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_asset_master')
+                field: asset_id
+      - name: cost_category
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['labor', 'contractor', 'material', 'services']
+      - name: amount
+        tests: [not_null]
