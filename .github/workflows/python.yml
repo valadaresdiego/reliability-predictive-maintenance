@@ -1,0 +1,50 @@
+name: Python
+
+# Path filters: mudanca em dbt/ nao dispara este workflow, e vice-versa. E o
+# que da cadencia independente por area sem precisar separar o repositorio
+# (ver docs/adr/0001-monorepo.md).
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'engineering/**'
+      - 'tests/**'
+      - 'pyproject.toml'
+      - '.github/workflows/python.yml'
+  pull_request:
+    paths:
+      - 'engineering/**'
+      - 'tests/**'
+      - 'pyproject.toml'
+      - '.github/workflows/python.yml'
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.11 e a versao da imagem do Airflow (onde o codigo roda de fato);
+        # 3.13 e a usada no desenvolvimento local. Testar as duas evita que a
+        # diferenca entre os dois ambientes passe despercebida.
+        python-version: ['3.11', '3.13']
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Instalar dependencias
+        run: pip install -e ".[dev]"
+
+      - name: Lint (ruff)
+        run: ruff check engineering tests airflow/dags
+
+      - name: Testes
+        # A suite inteira roda offline: nenhum teste abre conexao com banco e
+        # as fixtures do C-MAPSS estao versionadas em data/samples/.
+        run: pytest tests/ -q

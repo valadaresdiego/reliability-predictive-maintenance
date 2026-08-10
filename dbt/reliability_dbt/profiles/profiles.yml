@@ -4,6 +4,7 @@
 reliability_dbt:
   target: dev
   outputs:
+    # Supabase (Postgres gerenciado). Exige SSL.
     dev:
       type: postgres
       host: "{{ env_var('SUPABASE_DB_HOST') }}"
@@ -14,3 +15,17 @@ reliability_dbt:
       schema: staging
       threads: 4
       sslmode: require
+
+    # Postgres efemero do CI (service container do GitHub Actions). Sem SSL:
+    # e um container descartavel na mesma rede do runner, nao ha trafego
+    # saindo da maquina. Usado com `dbt build --target ci`.
+    ci:
+      type: postgres
+      host: "{{ env_var('SUPABASE_DB_HOST', 'localhost') }}"
+      port: "{{ env_var('SUPABASE_DB_PORT', '5432') | int }}"
+      user: "{{ env_var('SUPABASE_DB_USER', 'postgres') }}"
+      password: "{{ env_var('SUPABASE_DB_PASSWORD', 'postgres') }}"
+      dbname: "{{ env_var('SUPABASE_DB_NAME', 'postgres') }}"
+      schema: staging
+      threads: 4
+      sslmode: prefer

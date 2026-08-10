@@ -1,0 +1,91 @@
+name: dbt
+
+# Dispara tambem em engineering/**: os modelos do dbt leem o schema `raw`
+# produzido pelos scripts Python, entao uma mudanca de schema la pode quebrar
+# o staging aqui. Esse acoplamento e justamente a razao de o projeto ser um
+# monorepo (ver docs/adr/0001-monorepo.md).
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'dbt/**'
+      - 'reference_data/**'
+      - 'engineering/**'
+      - '.github/workflows/dbt.yml'
+  pull_request:
+    paths:
+      - 'dbt/**'
+      - 'reference_data/**'
+      - 'engineering/**'
+      - '.github/workflows/dbt.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    # Postgres efemero: o pipeline inteiro roda contra ele, sem tocar o
+    # Supabase e sem precisar de nenhum secret no repositorio.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      SUPABASE_DB_HOST: localhost
+      SUPABASE_DB_PORT: '5432'
+      SUPABASE_DB_USER: ci
+      SUPABASE_DB_PASSWORD: ci
+      SUPABASE_DB_NAME: ci
+      DBT_PROFILES_DIR: ./profiles
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          # Mesma versao da imagem do Airflow, que e onde o dbt roda de fato.
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Instalar dependencias
+        run: pip install -e ".[dev]"
+
+      - name: Preparar amostra do C-MAPSS
+        run: python -m engineering.ingestion.cmapss.sample build/cmapss
+
+      - name: Ingestao do C-MAPSS
+        run: python -m engineering.ingestion.cmapss.load --raw-dir build/cmapss
+
+      - name: Geracao e carga dos dados sinteticos
+        run: python -m engineering.synthetic.run_all --raw-dir build/cmapss
+
+      - name: Validacao de integridade referencial
+        run: python -m engineering.validation.referential_checks
+
+      - name: dbt build
+        working-directory: dbt/reliability_dbt
+        run: dbt build --target ci --no-partial-parse
+
+      - name: dbt docs
+        working-directory: dbt/reliability_dbt
+        run: dbt docs generate --target ci
+
+      - name: Publicar artefatos do dbt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbt-target
+          path: dbt/reliability_dbt/target/
+          retention-days: 7
