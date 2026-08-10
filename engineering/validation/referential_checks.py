@@ -30,7 +30,9 @@ def check_referential_integrity(tables: dict[str, pd.DataFrame]) -> list[str]:
     def _check_fk(df: pd.DataFrame, column: str, valid_values: set, label: str) -> None:
         missing = set(df[column]) - valid_values
         if missing:
-            issues.append(f"{label}: {len(missing)} valores de '{column}' sem correspondencia (ex: {list(missing)[:5]})")
+            issues.append(
+                f"{label}: {len(missing)} valores de '{column}' sem correspondencia (ex: {list(missing)[:5]})"
+            )
 
     _check_fk(lifecycle_runs, "asset_id", asset_ids, "lifecycle_runs")
     _check_fk(maintenance_logs, "asset_id", asset_ids, "maintenance_logs")
@@ -86,7 +88,8 @@ def check_referential_integrity(tables: dict[str, pd.DataFrame]) -> list[str]:
     ]
     if len(historical_logs_with_cycle) > 0:
         issues.append(
-            f"maintenance_logs: {len(historical_logs_with_cycle)} eventos de ciclos historicos com cmapss_cycle preenchido"
+            f"maintenance_logs: {len(historical_logs_with_cycle)} eventos de ciclos historicos "
+            "com cmapss_cycle preenchido"
         )
     current_logs_without_cycle = maintenance_logs[
         (maintenance_logs["is_current_lifecycle"]) & (maintenance_logs["cmapss_cycle"].isna())

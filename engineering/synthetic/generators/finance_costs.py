@@ -31,7 +31,9 @@ def generate_finance_costs(maintenance_orders_df: pd.DataFrame, ctx: SyntheticCo
 
         posting_date = date.fromisoformat(order["actual_end"][:10]) + timedelta(days=int(rng.integers(0, 5)))
 
-        for element, amount in zip(chosen_elements, amounts):
+        # strict=True: ambos tem exatamente n_lines elementos por construcao
+        # (rng.choice e rng.dirichlet foram chamados com size=n_lines).
+        for element, amount in zip(chosen_elements, amounts, strict=True):
             rows.append(
                 {
                     "cost_line_id": next_cost_line_id(),

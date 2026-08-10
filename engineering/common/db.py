@@ -11,7 +11,7 @@ sempre que roda dentro do container. SQLAlchemy Core (Table/insert/select) é
 estável entre 1.4 e 2.0 e funciona igual nos dois ambientes.
 """
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pandas as pd
 from sqlalchemy import BigInteger, Boolean, Column, Float, MetaData, Table, Text, create_engine, select, text
@@ -66,7 +66,7 @@ def write_table(
 
     batch_id = str(uuid.uuid4())
     df = df.copy()
-    df["_ingested_at"] = datetime.now(timezone.utc).isoformat()
+    df["_ingested_at"] = datetime.now(UTC).isoformat()
     df["_batch_id"] = batch_id
 
     metadata = MetaData()

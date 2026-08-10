@@ -1,3 +1,5 @@
+import pytest
+
 from engineering.ingestion.cmapss.extract import CYCLE_COLUMNS, read_cycles_file, read_rul_file
 from engineering.ingestion.cmapss.transform import combine_cycles, enforce_dtypes, max_cycle_per_unit
 
@@ -10,11 +12,8 @@ def test_read_cycles_file_has_expected_columns(cmapss_raw_dir):
 
 
 def test_read_cycles_file_missing_raises(tmp_path):
-    try:
+    with pytest.raises(FileNotFoundError):
         read_cycles_file(tmp_path / "does_not_exist.txt", "train")
-        assert False, "esperava FileNotFoundError"
-    except FileNotFoundError:
-        pass
 
 
 def test_read_rul_file_aligned_with_test_units(cmapss_raw_dir):

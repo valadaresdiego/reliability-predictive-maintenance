@@ -1,7 +1,14 @@
-.PHONY: install ingest-cmapss synth validate dbt-run dbt-test dbt-build airflow-up airflow-down test
+.PHONY: install lint format ingest-cmapss synth validate dbt-run dbt-test dbt-build airflow-up airflow-down test
 
 install:
 	pip install -e ".[dev]"
+
+lint:
+	ruff check engineering tests airflow/dags
+
+format:
+	ruff format engineering tests airflow/dags
+	ruff check --fix engineering tests airflow/dags
 
 ingest-cmapss:
 	python -m engineering.ingestion.cmapss.load
