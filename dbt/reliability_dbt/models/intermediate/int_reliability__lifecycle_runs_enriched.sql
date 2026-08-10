@@ -19,5 +19,7 @@ select
         when lr.failure_date is not null
             then extract(epoch from (lr.failure_date - lr.run_start_date)) / 86400.0
     end as uptime_days
+-- stg_asset_master em vez de dim_asset: ver nota em
+-- int_maintenance__order_enriched.sql (intermediate nao deve depender de marts).
 from {{ ref('stg_asset_lifecycle_runs') }} lr
-left join {{ ref('dim_asset') }} da on lr.asset_id = da.asset_id
+left join {{ ref('stg_asset_master') }} da on lr.asset_id = da.asset_id

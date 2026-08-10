@@ -40,13 +40,17 @@ monthly_failures as (
     group by asset_id, date_trunc('month', actual_start)
 ),
 
+-- Convencao: o mes de uma ordem e o de `actual_start` (quando a intervencao
+-- comecou), igual ao usado em monthly_failures. Antes esta CTE usava
+-- `actual_end`, entao uma ordem iniciada em um mes e encerrada no seguinte
+-- lancava a falha em um mes e o custo em outro, na mesma linha de saida.
 monthly_costs as (
     select
         asset_id,
-        date_trunc('month', actual_end)::date as year_month,
+        date_trunc('month', actual_start)::date as year_month,
         sum(total_cost) as total_cost_in_month
     from {{ ref('int_maintenance__order_enriched') }}
-    group by asset_id, date_trunc('month', actual_end)
+    group by asset_id, date_trunc('month', actual_start)
 )
 
 select
@@ -60,7 +64,7 @@ select
     mp.lost_volume,
     mp.downtime_hours,
     mp.days_in_month,
-    100.0 * (1 - (mp.downtime_hours / (mp.days_in_month * 24.0))) as availability_pct,
+    {{ availability_pct('mp.downtime_hours', 'mp.days_in_month') }} as availability_pct,
     coalesce(mf.n_failure_events_in_month, 0) as n_failure_events_in_month,
     coalesce(mc.total_cost_in_month, 0) as total_cost_in_month
 from monthly_production mp

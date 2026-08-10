@@ -22,6 +22,9 @@ order_agg as (
         sum(total_cost) filter (where order_type = 'preventive') as total_cost_preventive,
         sum(total_cost) filter (where order_type = 'predictive') as total_cost_predictive,
         sum(total_cost) filter (where order_type = 'corrective') as total_cost_corrective,
+        -- Ver nota em mart_reliability_by_asset.sql: mesma populacao do
+        -- denominador de cost_per_downtime_hour.
+        sum(total_cost) filter (where is_breakdown) as total_cost_breakdown,
         sum(total_cost) as total_cost
     from {{ ref('int_maintenance__order_enriched') }}
     group by equipment_type, plant_code, criticality
@@ -52,32 +55,20 @@ select
     ac.asset_count,
     coalesce(lifecycle_agg.n_failures_total, 0) as n_failures_total,
     coalesce(lifecycle_agg.total_uptime_days, 0) as total_uptime_days,
-    case
-        when coalesce(lifecycle_agg.n_failures_total, 0) > 0
-            then lifecycle_agg.total_uptime_days / lifecycle_agg.n_failures_total
-    end as mtbf_days,
+    {{ mtbf_days('lifecycle_agg.total_uptime_days', 'lifecycle_agg.n_failures_total') }} as mtbf_days,
     coalesce(order_agg.n_repairs, 0) as n_repairs,
     coalesce(order_agg.total_downtime_hours_corrective, 0) as total_downtime_hours_corrective,
-    case
-        when coalesce(order_agg.n_repairs, 0) > 0
-            then order_agg.total_downtime_hours_corrective / order_agg.n_repairs
-    end as mttr_hours,
-    case
-        when coalesce(production_agg.n_days, 0) > 0
-            then 100.0 * (1 - (production_agg.total_downtime_hours_all / (production_agg.n_days * 24.0)))
-    end as availability_pct,
+    {{ mttr_hours('order_agg.total_downtime_hours_corrective', 'order_agg.n_repairs') }} as mttr_hours,
+    {{ availability_pct('production_agg.total_downtime_hours_all', 'production_agg.n_days') }} as availability_pct,
     coalesce(order_agg.total_cost, 0) as total_cost,
     coalesce(order_agg.total_cost_preventive, 0) as total_cost_preventive,
     coalesce(order_agg.total_cost_predictive, 0) as total_cost_predictive,
     coalesce(order_agg.total_cost_corrective, 0) as total_cost_corrective,
-    case
-        when coalesce(order_agg.total_downtime_hours_corrective, 0) > 0
-            then order_agg.total_cost_corrective / order_agg.total_downtime_hours_corrective
-    end as cost_per_downtime_hour,
-    case
-        when coalesce(lifecycle_agg.total_uptime_days, 0) > 0
-            then lifecycle_agg.n_failures_total / (lifecycle_agg.total_uptime_days / 365.0)
-    end as failure_rate_per_year,
+    {{ cost_per_downtime_hour(
+        'order_agg.total_cost_breakdown',
+        'order_agg.total_downtime_hours_corrective'
+    ) }} as cost_per_downtime_hour,
+    {{ failure_rate_per_year('lifecycle_agg.n_failures_total', 'lifecycle_agg.total_uptime_days') }} as failure_rate_per_year,
     coalesce(production_agg.total_production_lost, 0) as total_production_lost
 from asset_counts ac
 left join lifecycle_agg

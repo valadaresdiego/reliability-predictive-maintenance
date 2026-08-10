@@ -4,7 +4,7 @@
 with expected as (
     select
         asset_id,
-        n_historical_failures + case when cmapss_dataset_split = 'train' then 1 else 0 end as expected_corrective_count
+        {{ expected_failure_count('n_historical_failures', 'cmapss_dataset_split') }} as expected_corrective_count
     from {{ ref('dim_asset') }}
 ),
 

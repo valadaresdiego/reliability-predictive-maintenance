@@ -1,6 +1,36 @@
 version: 2
 
 models:
+  - name: int_cmapss__cycles_enriched
+    description: >
+      Ciclos de sensores do C-MAPSS enriquecidos com o ativo correspondente e com o RUL.
+      Calcula cycles_to_failure_estimate, que e o alvo de regressao da Fase 3: para unidades
+      `train` a serie vai ate a falha (max_cycle - time_in_cycles); para unidades `test` a serie
+      e truncada, entao soma-se o RUL verdadeiro do arquivo RUL_FD004. Telemetria real, nunca
+      misturada com o historico sintetico de manutencao.
+    columns:
+      - name: cycle_id
+        description: Chave surrogate md5(unit_number, dataset_split, time_in_cycles).
+        tests: [not_null, unique]
+      - name: asset_id
+        description: Ativo sintetico mapeado 1:1 para a unidade do C-MAPSS.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_asset_master')
+                field: asset_id
+      - name: dataset_split
+        description: Split original do C-MAPSS. Metadado de linhagem; vira split de treino/teste na Fase 3.
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['train', 'test']
+      - name: cycles_to_failure_estimate
+        description: Ciclos restantes ate a falha (alvo de RUL).
+        tests: [not_null]
+
   - name: int_reliability__lifecycle_runs_enriched
     description: Ciclos de vida enriquecidos com atributos do ativo. Fonte de MTBF na Fase 2.
     columns:
@@ -11,7 +41,7 @@ models:
           - not_null
           - relationships:
               arguments:
-                to: ref('dim_asset')
+                to: ref('stg_asset_master')
                 field: asset_id
 
   - name: int_maintenance__order_enriched
@@ -24,8 +54,14 @@ models:
           - not_null
           - relationships:
               arguments:
-                to: ref('dim_asset')
+                to: ref('stg_asset_master')
                 field: asset_id
+      - name: downtime_hours
+        description: >
+          actual_end - actual_start em horas. Precisa ser not_null: mart_reliability_by_asset
+          conta n_repairs com count(*) mas soma o downtime com sum(), que ignora NULL -- uma
+          ordem sem actual_end infla o denominador do MTTR sem contribuir para o numerador.
+        tests: [not_null]
 
   - name: int_production__daily_enriched
     description: Producao diaria enriquecida com atributos do ativo. Fonte de disponibilidade e serie mensal na Fase 2.
@@ -37,5 +73,5 @@ models:
           - not_null
           - relationships:
               arguments:
-                to: ref('dim_asset')
+                to: ref('stg_asset_master')
                 field: asset_id
