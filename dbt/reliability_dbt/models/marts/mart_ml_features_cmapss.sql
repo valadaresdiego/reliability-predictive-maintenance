@@ -65,6 +65,22 @@ regime_stats as (
     group by operating_regime
 ),
 
+-- Fallback para regime nunca visto no treino. Sem isto o join com
+-- regime_stats teria de ser interno e descartaria essas linhas EM SILENCIO --
+-- em inferencia isso vira "o motor sumiu do batch" em vez de uma previsao.
+-- Um regime desconhecido e legitimamente fora da distribuicao, entao a linha
+-- e normalizada pela estatistica global do treino e marcada em
+-- is_unseen_regime, para que o consumidor decida o que fazer.
+global_stats as (
+    select
+        {% for s in sensors -%}
+        avg(sensor_{{ '%02d' % s }}) as g_mean_s{{ s }},
+        coalesce(nullif(stddev_samp(sensor_{{ '%02d' % s }}), 0), 1) as g_std_s{{ s }}{{ "," if not loop.last }}
+        {% endfor %}
+    from regime_assigned
+    where dataset_split = 'train'
+),
+
 normalized as (
     select
         r.cycle_id,
@@ -74,11 +90,14 @@ normalized as (
         r.asset_id,
         r.operating_regime,
         r.cycles_to_failure_estimate,
+        (st.operating_regime is null) as is_unseen_regime,
         {% for s in sensors -%}
-        (r.sensor_{{ '%02d' % s }} - st.mean_s{{ s }}) / st.std_s{{ s }} as s{{ s }}_z{{ "," if not loop.last }}
+        (r.sensor_{{ '%02d' % s }} - coalesce(st.mean_s{{ s }}, g.g_mean_s{{ s }}))
+            / coalesce(st.std_s{{ s }}, g.g_std_s{{ s }}) as s{{ s }}_z{{ "," if not loop.last }}
         {% endfor %}
     from regime_assigned r
-    inner join regime_stats st on r.operating_regime = st.operating_regime
+    left join regime_stats st on r.operating_regime = st.operating_regime
+    cross join global_stats g
 ),
 
 -- Estatisticas moveis por unidade: o sinal de degradacao esta na TENDENCIA do
@@ -109,6 +128,7 @@ select
     dataset_split,
     asset_id,
     operating_regime,
+    is_unseen_regime,
     time_in_cycles,
     cycles_to_failure_estimate as rul_raw,
     least(cycles_to_failure_estimate, {{ rul_cap }}) as rul_capped,

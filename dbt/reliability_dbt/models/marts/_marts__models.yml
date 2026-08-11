@@ -206,6 +206,14 @@ models:
       - name: operating_regime
         description: Um dos 6 regimes discretos do FD004, base da normalizacao dos sensores.
         tests: [not_null]
+      - name: is_unseen_regime
+        description: >
+          True quando o regime da linha nao aparece no split de treino e a normalizacao caiu
+          na estatistica global. Metadado de qualidade (linha fora da distribuicao), nao
+          feature -- o codigo de treino a exclui. No FD004 completo e sempre false, ja que os
+          6 regimes ocorrem nos dois splits; existe para que o caso nao seja tratado
+          descartando a linha em silencio.
+        tests: [not_null]
       - name: time_in_cycles
         tests: [not_null]
       - name: rul_raw

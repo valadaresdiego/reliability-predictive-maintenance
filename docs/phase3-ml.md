@@ -33,6 +33,7 @@ Três armadilhas específicas do FD004, tratadas explicitamente:
 | **6 regimes operacionais.** O mesmo sensor tem escalas completamente diferentes entre regimes. Normalizar no agregado faz o modelo aprender a *identificar o regime* em vez de medir degradação — é o erro clássico neste dataset. | Z-score **por regime**. `assert_ml_features_are_regime_normalized` verifica média ≈ 0 e desvio ≈ 1 *dentro* de cada regime. |
 | **Vazamento transdutivo.** Calcular médias/desvios sobre o dataset inteiro faz a normalização carregar informação do conjunto de teste. | Estatísticas calculadas **só sobre unidades de treino**. |
 | **Sensores mortos.** Os sensores 01, 05, 16, 18 e 19 têm no máximo 6 valores distintos em todo o FD004 — são constantes dentro de cada regime e só codificam o regime, já capturado explicitamente. | Excluídos. Restam **16 de 21**. |
+| **Regime ausente do treino.** Um `inner join` com as estatísticas por regime descartaria essas linhas *em silêncio* — em inferência isso vira "o motor sumiu do batch" em vez de uma previsão. | `left join` com fallback para a estatística global do treino, e a linha é marcada em `is_unseen_regime`. No FD004 completo é sempre `false` (os 6 regimes ocorrem nos dois splits), mas o caso deixou de ser silencioso. |
 
 Além do z-score, cada sensor tem média e desvio móveis de uma janela de 5
 ciclos: o sinal de degradação está na **tendência**, não no valor instantâneo.

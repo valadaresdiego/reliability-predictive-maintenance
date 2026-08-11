@@ -18,7 +18,16 @@ logger = get_logger(__name__)
 FEATURES_TABLE = "staging_marts.mart_ml_features_cmapss"
 
 # Colunas que identificam a linha ou sao alvo -- tudo o que sobra e feature.
-_ID_COLUMNS = ["cycle_id", "unit_number", "dataset_split", "asset_id", "operating_regime"]
+_ID_COLUMNS = [
+    "cycle_id",
+    "unit_number",
+    "dataset_split",
+    "asset_id",
+    "operating_regime",
+    # Metadado de qualidade, nao feature: marca linhas normalizadas pela
+    # estatistica global por operarem num regime ausente do treino.
+    "is_unseen_regime",
+]
 _TARGET_COLUMNS = ["rul_raw", "rul_capped"]
 
 # Alvo de treino (com teto) e alvo de avaliacao (verdadeiro). Ver RulDataset.y_test.
