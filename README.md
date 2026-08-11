@@ -55,8 +55,9 @@ Python · PostgreSQL (Supabase) · dbt · Apache Airflow (Docker Compose) · Pow
 |---|---|
 | `make lint` | ruff sobre `engineering/`, `tests/`, `airflow/dags/` |
 | `make test` | pytest — roda offline, sem banco, com fixtures versionadas |
-| `make dbt-build` | 17 modelos + 90 testes dbt (genéricos e singulares) |
-| `make dbt-freshness` | freshness das 8 sources em `raw` |
+| `make dbt-build` | todos os modelos dbt + testes genéricos e singulares |
+| `make dbt-freshness` | freshness das sources em `raw` |
+| `make train-rul` | treina os modelos de RUL e regenera [docs/ml-results/](docs/ml-results/) |
 
 O CI ([.github/workflows/](.github/workflows/)) usa path filters: mudança em
 `dbt/` roda o workflow do dbt, mudança em `engineering/` roda os dois. O
@@ -68,5 +69,6 @@ sem precisar de nenhum secret.
 
 - [docs/architecture.md](docs/architecture.md) — visão das 5 fases e fluxo de dados
 - [docs/data-dictionary/](docs/data-dictionary/) — schema e regras de geração de cada dataset
-- [docs/phase3-ml.md](docs/phase3-ml.md) — Fase 3: features, protocolo de avaliação e resultados de RUL
+- [docs/phase3-ml.md](docs/phase3-ml.md) — Fase 3: features, protocolo de avaliação e limitações do modelo de RUL
+- [docs/ml-results/](docs/ml-results/) — métricas do modelo, geradas pelo treino (não editadas à mão)
 - [docs/adr/](docs/adr/) — decisões de arquitetura (monorepo, SQLAlchemy Core, pin do dbt, pooler do Supabase, histórico sintético)

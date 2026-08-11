@@ -37,7 +37,13 @@ def train_rul_model():
         from engineering.common.logging_utils import get_logger
         from engineering.ml.train import run
 
-        summary = run()
+        # write_results_report=False de proposito: docs/ nao e montado no
+        # container, entao o relatorio iria para um caminho descartado -- e
+        # pior, criaria a impressao de estar atualizado enquanto o arquivo
+        # versionado envelhece. O artefato de docs/ml-results/ e gerado no
+        # fluxo de desenvolvimento (`make train-rul`) e commitado por uma
+        # pessoa; o registro de execucao do orquestrador e o MLflow.
+        summary = run(write_results_report=False)
         get_logger(__name__).info("Resultados:\n%s", summary.to_string(index=False))
         # Serializavel para XCom, para o passo de validacao.
         return summary.to_dict(orient="records")

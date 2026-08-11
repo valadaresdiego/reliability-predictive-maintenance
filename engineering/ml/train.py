@@ -21,6 +21,7 @@ from engineering.common.config import REPO_ROOT
 from engineering.common.logging_utils import get_logger
 from engineering.ml.dataset import RulDataset, build_dataset
 from engineering.ml.metrics import evaluate
+from engineering.ml.report import write_report
 
 logger = get_logger(__name__)
 
@@ -154,13 +155,28 @@ def _log_to_mlflow(name: str, fitted, data: RulDataset, metrics: dict, register:
         )
 
 
-def run(models_to_run: list[str] | None = None, use_mlflow: bool = True) -> pd.DataFrame:
+def run(
+    models_to_run: list[str] | None = None,
+    use_mlflow: bool = True,
+    write_results_report: bool | None = None,
+) -> pd.DataFrame:
+    """Treina, avalia e (por padrao) grava o relatorio versionado.
+
+    `write_results_report=None` significa "so quando o run for completo": um
+    treino parcial (--model gbt) produziria uma tabela de uma linha, que
+    sobrescreveria a comparacao publicada e a deixaria sem o baseline que da
+    escala aos numeros.
+    """
     data = build_dataset()
     models = build_models()
+    is_full_run = not models_to_run
     if models_to_run:
         models = {k: v for k, v in models.items() if k in models_to_run}
         if not models:
             raise ValueError(f"Nenhum modelo conhecido em {models_to_run}. Opcoes: {list(build_models())}")
+
+    if write_results_report is None:
+        write_results_report = is_full_run
 
     results = [train_and_evaluate(name, model, data) for name, model in models.items()]
 
@@ -182,6 +198,13 @@ def run(models_to_run: list[str] | None = None, use_mlflow: bool = True) -> pd.D
             ["model", "cv_rmse", "test_rmse", "test_capped_rmse", "test_mae", "test_cmapss_score"]
         ].to_string(index=False),
     )
+
+    # Artefato versionado: o MLflow e gitignored, entao sem isto os resultados
+    # so existiriam na maquina de quem treinou e a tabela na documentacao
+    # dependeria de transcricao manual.
+    if write_results_report:
+        write_report(summary, data, cv_splits=N_SPLITS)
+
     return summary
 
 
@@ -189,9 +212,18 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Treina modelos de RUL sobre o C-MAPSS FD004.")
     parser.add_argument("--model", action="append", dest="models", help="Modelo a treinar (repetivel).")
     parser.add_argument("--no-mlflow", action="store_true", help="Nao registrar no MLflow.")
+    parser.add_argument(
+        "--no-report",
+        action="store_true",
+        help="Nao regravar docs/ml-results/ (por padrao so e gravado em run completo).",
+    )
     args = parser.parse_args()
 
-    run(models_to_run=args.models, use_mlflow=not args.no_mlflow)
+    run(
+        models_to_run=args.models,
+        use_mlflow=not args.no_mlflow,
+        write_results_report=False if args.no_report else None,
+    )
 
 
 if __name__ == "__main__":

@@ -74,18 +74,21 @@ Duas, sempre reportadas juntas:
 
 ## Resultados
 
-| Modelo | CV RMSE | Test RMSE (verdadeiro) | Test MAE | Score C-MAPSS |
-|---|---:|---:|---:|---:|
-| `gbt` (HistGradientBoosting) | 15,88 | **28,34** | 20,84 | 5.613 |
-| `ridge` | 19,42 | 32,49 | 25,84 | 9.149 |
-| `baseline_mean` | 40,66 | 54,90 | 46,75 | 189.683 |
+**→ [ml-results/rul-model-results.md](ml-results/rul-model-results.md)**
 
-O baseline existe para dar escala: sem ele não dá para dizer se RMSE 28 é bom.
-O gradient boosting corta o erro do baseline quase pela metade e o score
-assimétrico em ~34×.
+A tabela de métricas é **gerada pelo próprio treino** ([report.py](../engineering/ml/report.py)),
+não transcrita à mão. O MLflow é gitignored — banco e binários não pertencem ao
+repositório —, então sem esse artefato os resultados existiriam só na máquina de
+quem treinou, e a documentação ficaria livre para divergir do que o código
+produz. O relatório carrega o commit e as dimensões do dataset junto, para que
+os números sejam auditáveis.
 
-RMSE 28,34 está dentro da faixa publicada para o FD004 (~22–30), que é o subset
-mais difícil dos quatro — 6 regimes operacionais e 2 modos de falha.
+Três modelos são comparados: `gbt` (HistGradientBoosting), `ridge` e
+`baseline_mean`. O baseline existe para dar escala — sem ele não dá para dizer
+se um RMSE de 28 é bom.
+
+O resultado do `gbt` fica dentro da faixa publicada para o FD004 (~22–30), que é
+o subset mais difícil dos quatro — 6 regimes operacionais e 2 modos de falha.
 
 ## Como rodar
 
