@@ -18,6 +18,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Fase 3. Separado do core para nao arrastar scikit-learn/mlflow (~200 MB) em
+# quem so quer rodar a ingestao e o dbt.
+ml = [
+    "scikit-learn>=1.5",
+    "mlflow>=3.0",
+]
 dev = [
     "pytest>=8.0",
     "pytest-cov>=5.0",
@@ -29,6 +35,8 @@ dev = [
     # dev local e o container rodem exatamente a mesma versao do dbt.
     "dbt-core==1.12.0",
     "dbt-postgres==1.11.0",
+    "scikit-learn>=1.5",
+    "mlflow>=3.0",
 ]
 
 [tool.setuptools.packages.find]

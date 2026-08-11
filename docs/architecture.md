@@ -5,8 +5,8 @@
 | Fase | Pilar | Escopo |
 |---|---|---|
 | 1 | Engenharia de Dados | Ingestão do C-MAPSS + geração de dados sintéticos (6 datasets, incl. histórico multi-falha) + modelagem dbt (staging/intermediate/marts mínimas) + orquestração Airflow. |
-| 2 | Analytics de Confiabilidade | Marts dbt de KPIs: MTBF, MTTR, disponibilidade, taxa de falha, custo por hora de parada, por ativo/segmento/mês. **Fase atual.** |
-| 3 | Ciência de Dados | Modelos de predição de falha, estimativa de RUL, detecção de anomalias sobre as séries de sensores. |
+| 2 | Analytics de Confiabilidade | Marts dbt de KPIs: MTBF, MTTR, disponibilidade, taxa de falha, custo por hora de parada, por ativo/segmento/mês, e breakdown de custo por elemento FI/CO. |
+| 3 | Ciência de Dados | Predição de RUL sobre as séries de sensores: features em dbt, treino em `engineering/ml/`, rastreamento e registro no MLflow. Ver [phase3-ml.md](phase3-ml.md). **Fase atual.** |
 | 4 | Disponibilização | Dashboards Power BI, API de predição, registro de modelos versionados. |
 | 5 | IA Generativa | Copiloto de manutenção com RAG (documentação técnica + KPIs/sinais estruturados). |
 

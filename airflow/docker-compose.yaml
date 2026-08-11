@@ -21,6 +21,10 @@ x-airflow-common: &airflow-common
     SUPABASE_DB_PASSWORD: ${SUPABASE_DB_PASSWORD:-}
     SUPABASE_DB_NAME: ${SUPABASE_DB_NAME:-postgres}
     RANDOM_SEED: ${RANDOM_SEED:-42}
+    # Backend SQLite em volume montado, para que experimentos e modelos
+    # registrados sobrevivam ao `docker compose down`. Aponte para um servidor
+    # MLflow remoto se houver um.
+    MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI:-sqlite:////opt/airflow/mlflow/mlflow.db}
   volumes:
     - ./dags:/opt/airflow/dags
     - ./plugins:/opt/airflow/plugins
@@ -30,6 +34,8 @@ x-airflow-common: &airflow-common
     # montados a parte como ../reference_data.
     - ../dbt:/opt/airflow/dbt
     - ../data:/opt/airflow/data
+    # Persiste o tracking/registry do MLflow fora do container (Fase 3).
+    - ../mlflow:/opt/airflow/mlflow
   user: "${AIRFLOW_UID:-50000}:0"
   depends_on: &airflow-common-depends-on
     postgres:

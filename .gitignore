@@ -27,6 +27,12 @@ dbt/reliability_dbt/profiles/.user.yml
 /logs/
 /target/
 
+# MLflow (tracking local: backend SQLite + artefatos de modelo)
+mlflow.db
+mlruns/
+mlartifacts/
+/mlflow/
+
 # Airflow
 airflow/logs/
 airflow/plugins/__pycache__/

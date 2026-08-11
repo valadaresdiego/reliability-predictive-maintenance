@@ -16,8 +16,8 @@ Mais do que um modelo de Machine Learning, o objetivo é demonstrar a capacidade
 ## Os 5 pilares
 
 1. **Engenharia de Dados** — pipelines de ingestão, transformação e modelagem (Python, Supabase/Postgres, dbt, Airflow).
-2. **Analytics de Confiabilidade** — MTBF, MTTR, disponibilidade, taxa de falha, custos. *(Fase atual — ver [docs/architecture.md](docs/architecture.md))*
-3. **Ciência de Dados** — predição de falhas, RUL, detecção de anomalias.
+2. **Analytics de Confiabilidade** — MTBF, MTTR, disponibilidade, taxa de falha, custos.
+3. **Ciência de Dados** — predição de RUL sobre as séries de sensores. *(Fase atual — ver [docs/phase3-ml.md](docs/phase3-ml.md))*
 4. **Disponibilização** — dashboards Power BI, API, modelos versionados.
 5. **IA Generativa** — copiloto de manutenção com RAG.
 
@@ -68,4 +68,5 @@ sem precisar de nenhum secret.
 
 - [docs/architecture.md](docs/architecture.md) — visão das 5 fases e fluxo de dados
 - [docs/data-dictionary/](docs/data-dictionary/) — schema e regras de geração de cada dataset
+- [docs/phase3-ml.md](docs/phase3-ml.md) — Fase 3: features, protocolo de avaliação e resultados de RUL
 - [docs/adr/](docs/adr/) — decisões de arquitetura (monorepo, SQLAlchemy Core, pin do dbt, pooler do Supabase, histórico sintético)
