@@ -12,6 +12,21 @@ clean-targets:
   - "target"
   - "dbt_packages"
 
+# Parametros da camada de features da Fase 3 (mart_ml_features_cmapss).
+vars:
+  # Os 21 sensores menos os 5 que nao carregam sinal de degradacao: 01, 05,
+  # 16, 18 e 19 tem no maximo 6 valores distintos em todo o FD004 -- sao
+  # constantes dentro de cada regime operacional, entao so codificam o
+  # regime, que ja e capturado explicitamente por operating_regime.
+  cmapss_informative_sensors: [2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 20, 21]
+  # Janela das estatisticas moveis, em ciclos.
+  cmapss_rolling_window: 5
+  # Teto do RUL. Convencao consolidada na literatura do C-MAPSS: a degradacao
+  # so e observavel perto do fim da vida, entao prever "faltam 300 ciclos" e
+  # tao util quanto prever "faltam 125" e apenas distorce a funcao de perda.
+  # Ver docs/adr/0006-rul-capping.md.
+  cmapss_rul_cap: 125
+
 models:
   reliability_dbt:
     staging:

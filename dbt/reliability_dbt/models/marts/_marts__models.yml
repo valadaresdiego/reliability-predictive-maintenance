@@ -172,6 +172,49 @@ models:
       - name: total_cost_in_month
         data_type: double precision
 
+  - name: mart_ml_features_cmapss
+    description: >
+      Camada de features da Fase 3 (predicao de RUL). Grao: um ciclo de sensor
+      (cycle_id). Para cada um dos 16 sensores informativos traz o z-score normalizado
+      POR REGIME OPERACIONAL e as estatisticas moveis (media e desvio) de uma janela
+      causal de 5 ciclos.
+
+      Construida em dbt e nao em pandas para que a definicao de feature fique versionada
+      e testada, e para que treino e inferencia leiam exatamente a mesma tabela.
+
+      LINHAGEM: so telemetria real do C-MAPSS. Nenhuma coluna deriva do historico
+      sintetico de manutencao (asset_lifecycle_runs / maintenance_*), garantido por
+      assert_ml_features_have_no_synthetic_leakage.
+
+      Sem `contract: enforced`, diferente dos marts de confiabilidade: as colunas sao
+      geradas por loop Jinja a partir da var cmapss_informative_sensors, entao mudar a
+      lista de sensores e uma decisao de modelagem deliberada, nao uma quebra de
+      contrato com um consumidor de BI.
+    columns:
+      - name: cycle_id
+        description: Chave surrogate herdada de stg_cmapss__cycles.
+        tests: [not_null, unique]
+      - name: unit_number
+        tests: [not_null]
+      - name: dataset_split
+        description: Split original do C-MAPSS, usado para separar treino e teste na Fase 3.
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['train', 'test']
+      - name: operating_regime
+        description: Um dos 6 regimes discretos do FD004, base da normalizacao dos sensores.
+        tests: [not_null]
+      - name: time_in_cycles
+        tests: [not_null]
+      - name: rul_raw
+        description: Ciclos restantes ate a falha, sem teto.
+        tests: [not_null]
+      - name: rul_capped
+        description: Alvo de regressao, com teto em cmapss_rul_cap (125). Ver docs/adr/0006-rul-capping.md.
+        tests: [not_null]
+
   - name: mart_maintenance_cost_breakdown
     description: >
       Decomposicao do custo de manutencao por ativo e elemento de custo (FI/CO).

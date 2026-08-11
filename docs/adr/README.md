@@ -12,3 +12,4 @@ foi escrita.
 | [0003](0003-dbt-version-pin.md) | Pin exato de `dbt-core`/`dbt-postgres` | Aceita |
 | [0004](0004-supabase-session-pooler.md) | Pooler do Supabase em modo session | Aceita |
 | [0005](0005-synthetic-failure-history.md) | Histórico multi-falha sintético separado da telemetria | Aceita |
+| [0006](0006-rul-capping.md) | Teto do RUL em 125 ciclos | Aceita |
