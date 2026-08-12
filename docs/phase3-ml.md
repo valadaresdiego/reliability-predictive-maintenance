@@ -72,32 +72,64 @@ Duas, sempre reportadas juntas:
   antecipa uma intervenção. É a métrica que reflete a prioridade real de
   manutenção — e a que torna o resultado comparável com a literatura.
 
-## Resultados
+## Modelos: duas famílias
+
+| Modelo | Família | O que traz |
+|---|---|---|
+| `baseline_mean` | tabular | Prevê sempre a média do treino. Piso de comparação. |
+| `ridge` | tabular | Quanto do sinal é capturado sem interação entre features. |
+| `gbt` (HistGradientBoosting) | tabular | Não-linearidade e interação, onde está o sinal de degradação. |
+| `catboost` | tabular | Mesmo território do `gbt`, com crescimento simétrico de árvore. Contraponto direto: se dois boosters independentes chegam perto, o número vem do sinal nos dados e não de uma escolha feliz de hiperparâmetro. |
+| `lstm` | sequencial | Único que vê a **série**, em vez de um resumo dela. |
+
+A diferença entre as famílias não é só de algoritmo, é de **formato de dado**:
+
+- **Tabular** — cada ciclo é uma linha independente, e a tendência chega
+  mastigada nas features móveis calculadas no dbt. 49 features.
+- **Sequencial** — recebe janelas de 30 ciclos × 16 sensores e aprende a
+  estrutura temporal sozinho. Por isso recebe só os z-scores: alimentá-lo com
+  as médias móveis seria redundante, já que ele as reconstrói da janela.
+
+As duas compartilham o **mesmo protocolo de avaliação** (último ciclo de cada
+unidade de teste, contra o RUL verdadeiro) e a **mesma validação** (`GroupKFold`
+por unidade). É isso que mantém os números comparáveis na mesma tabela.
+
+Uma armadilha específica do caso sequencial: janelas vizinhas do mesmo motor se
+sobrepõem em até 29 dos 30 passos. Agrupar por unidade no split é ainda mais
+crítico aqui do que no tabular — sem isso, quase a mesma sequência apareceria dos
+dois lados e o early stopping pararia no ponto de sobreajuste.
+
+O padding também importa. Unidades mais curtas que a janela são preenchidas
+repetindo a primeira leitura, **não com zero**: zero é um z-score válido (a média
+do regime), então o modelo leria o preenchimento como "sensor em condição
+nominal" em vez de "sem dado".
+
+## Resultados e recomendação
 
 **→ [ml-results/rul-model-results.md](ml-results/rul-model-results.md)**
 
-A tabela de métricas é **gerada pelo próprio treino** ([report.py](../engineering/ml/report.py)),
-não transcrita à mão. O MLflow é gitignored — banco e binários não pertencem ao
-repositório —, então sem esse artefato os resultados existiriam só na máquina de
-quem treinou, e a documentação ficaria livre para divergir do que o código
-produz. O relatório carrega o commit e as dimensões do dataset junto, para que
-os números sejam auditáveis.
+A tabela, a comparação entre modelos e a recomendação são **geradas pelo próprio
+treino** ([report.py](../engineering/ml/report.py)), não transcritas à mão. O
+MLflow é gitignored — banco e binários não pertencem ao repositório —, então sem
+esse artefato os resultados existiriam só na máquina de quem treinou. O relatório
+carrega o commit e as dimensões do dataset junto, para que os números sejam
+auditáveis.
 
-Três modelos são comparados: `gbt` (HistGradientBoosting), `ridge` e
-`baseline_mean`. O baseline existe para dar escala — sem ele não dá para dizer
-se um RMSE de 28 é bom.
-
-O resultado do `gbt` fica dentro da faixa publicada para o FD004 (~22–30), que é
-o subset mais difícil dos quatro — 6 regimes operacionais e 2 modos de falha.
+**O modelo promovido é escolhido pelo score do C-MAPSS, não pelo RMSE.** Os dois
+critérios podem apontar modelos diferentes, e nesse caso seguir o RMSE promoveria
+o que erra mais caro: em manutenção preditiva, prever tarde significa parada não
+programada, enquanto prever cedo apenas antecipa uma intervenção já planejada.
+A lógica está em `select_best()`, e o relatório publica os dois rankings quando
+divergem.
 
 ## Como rodar
 
 ```bash
 pip install -e ".[ml]"
 
-python -m engineering.ml.train                # todos os modelos, com MLflow
-python -m engineering.ml.train --model gbt    # só um
-python -m engineering.ml.train --no-mlflow    # sem rastreamento
+python -m engineering.ml.train                 # todos os modelos, com MLflow
+python -m engineering.ml.train --model lstm    # só um
+python -m engineering.ml.train --no-mlflow     # sem rastreamento
 
 mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```
@@ -119,8 +151,14 @@ uma regressão na camada de features não passe despercebida.
 
 - O modelo não distingue RUL de 300 e de 200 (ambos viram 125). Serve para
   priorizar manutenção, não para planejamento de longo prazo.
-- Não há modelo sequencial (LSTM/Transformer). Trabalhos publicados obtêm ganho
-  modesto sobre gradient boosting no FD004 ao custo de bem mais complexidade.
+- Nenhum hiperparâmetro foi otimizado por busca — os valores são escolhas
+  razoáveis de partida. Uma busca provavelmente estreitaria a diferença entre
+  os modelos, o que reforça a leitura de que a distância entre eles é menor do
+  que a distância de todos para o baseline.
+- O LSTM foi treinado em CPU. Arquiteturas maiores ou mais épocas ficariam
+  inviáveis nesse setup, então o resultado dele é um piso, não um teto.
+- Não há Transformer nem modelos de sobrevivência (Weibull, Cox), que seriam os
+  próximos candidatos naturais.
 - Os ciclos históricos sintéticos não têm telemetria, então nunca poderão
   alimentar um modelo de degradação — é fiel ao cenário real (histórico de
   manutenção no SAP é bem mais antigo que a instrumentação IoT).

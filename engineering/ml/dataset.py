@@ -42,6 +42,10 @@ class RulDataset:
     train: pd.DataFrame
     test: pd.DataFrame
     feature_columns: list[str]
+    # Todos os ciclos das unidades de teste, nao so o ultimo. Os modelos
+    # tabulares nao usam, mas os sequenciais precisam do historico anterior
+    # para montar a janela que termina no ponto avaliado.
+    test_source: pd.DataFrame
 
     @property
     def X_train(self) -> pd.DataFrame:
@@ -119,4 +123,9 @@ def build_dataset(features: pd.DataFrame | None = None) -> RulDataset:
         len(test),
         len(feature_columns),
     )
-    return RulDataset(train=train, test=test, feature_columns=feature_columns)
+    return RulDataset(
+        train=train,
+        test=test,
+        feature_columns=feature_columns,
+        test_source=test_all.copy(),
+    )

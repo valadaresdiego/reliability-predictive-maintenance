@@ -23,6 +23,11 @@ dependencies = [
 ml = [
     "scikit-learn>=1.5",
     "mlflow>=3.0",
+    "catboost>=1.2",
+    # CPU basta: o LSTM treina em ~1 min por fold nesta escala (61k janelas de
+    # 30x16). Para instalar a roda CPU-only, bem menor que a de CUDA:
+    #   pip install torch --index-url https://download.pytorch.org/whl/cpu
+    "torch>=2.2",
 ]
 dev = [
     "pytest>=8.0",
@@ -37,6 +42,8 @@ dev = [
     "dbt-postgres==1.11.0",
     "scikit-learn>=1.5",
     "mlflow>=3.0",
+    "catboost>=1.2",
+    "torch>=2.2",
 ]
 
 [tool.setuptools.packages.find]

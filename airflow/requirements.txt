@@ -12,8 +12,14 @@ psycopg2-binary>=2.9
 python-dotenv>=1.0
 PyYAML>=6.0
 # Fase 3 (DAG train_rul_model). Mesmos floors do extra [ml] do pyproject.toml.
+# A roda CPU-only do torch e ~10x menor que a de CUDA e suficiente aqui: o
+# LSTM treina em cerca de 1 min por fold nesta escala. Sem o index extra, o
+# pip traria a build com CUDA e a imagem passaria de 2 GB sem necessidade.
+--extra-index-url https://download.pytorch.org/whl/cpu
 scikit-learn>=1.5
 mlflow>=3.0
+catboost>=1.2
+torch>=2.2
 # SQLAlchemy NAO e listada aqui de proposito: o Airflow 2.9.x ja instala sua
 # propria versao (1.4.x), compativel com o ORM interno dele. Forcar
 # SQLAlchemy>=2.0 quebra o webserver/scheduler (MappedAnnotationError em
