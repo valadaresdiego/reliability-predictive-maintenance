@@ -145,10 +145,12 @@ def _comparison_section(summary: pd.DataFrame) -> str:
                 f"tabular (`{t['model']}`, RMSE {_ptbr(t['test_rmse'])}): a arquitetura recorrente",
                 f"{verdict} neste dataset.",
                 "",
-                "Vale considerar tambem o lado operacional: os modelos tabulares treinam em segundos",
-                "e recebem uma linha por vez, enquanto o LSTM precisa de GPU para treinar confortavelmente",
-                "e de uma janela de 30 ciclos por unidade na inferencia -- o que obriga a manter historico",
-                "recente disponivel no momento da predicao.",
+                "O lado operacional pesa na decisao tanto quanto a metrica. Os modelos tabulares",
+                "treinam em segundos e recebem uma linha por vez -- basta o ultimo ciclo do ativo.",
+                "O LSTM leva minutos por fold em CPU e exige uma janela de 30 ciclos por unidade na",
+                "inferencia, o que obriga a manter historico recente disponivel no momento da predicao",
+                "e complica reprocessar um ativo isolado. Se a diferenca de metrica for pequena, o",
+                "custo de operar o sequencial pode nao se pagar.",
             ]
 
     return "\n".join(lines)
