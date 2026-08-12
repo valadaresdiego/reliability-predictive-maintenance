@@ -32,10 +32,12 @@ O melhor sequencial (`lstm`, RMSE 27,01) contra o melhor
 tabular (`catboost`, RMSE 28,20): a arquitetura recorrente
 compensa o custo neste dataset.
 
-Vale considerar tambem o lado operacional: os modelos tabulares treinam em segundos
-e recebem uma linha por vez, enquanto o LSTM precisa de GPU para treinar confortavelmente
-e de uma janela de 30 ciclos por unidade na inferencia -- o que obriga a manter historico
-recente disponivel no momento da predicao.
+O lado operacional pesa na decisao tanto quanto a metrica. Os modelos tabulares
+treinam em segundos e recebem uma linha por vez -- basta o ultimo ciclo do ativo.
+O LSTM leva minutos por fold em CPU e exige uma janela de 30 ciclos por unidade na
+inferencia, o que obriga a manter historico recente disponivel no momento da predicao
+e complica reprocessar um ativo isolado. Se a diferenca de metrica for pequena, o
+custo de operar o sequencial pode nao se pagar.
 
 ## Como ler estes numeros
 
@@ -59,8 +61,8 @@ ele nao da para dizer se um RMSE de 27 e bom.
 
 | | |
 |---|---|
-| Gerado em | 2026-08-12 19:57 UTC |
-| Commit | `07297f6` |
+| Gerado em | 2026-08-12 20:08 UTC |
+| Commit | `1bc4971` |
 | Linhas de treino | 61.249 |
 | Unidades de treino | 249 |
 | Unidades de teste | 248 |
