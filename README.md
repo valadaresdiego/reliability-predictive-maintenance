@@ -17,7 +17,7 @@ Mais do que um modelo de Machine Learning, o objetivo é demonstrar a capacidade
 
 1. **Engenharia de Dados** — pipelines de ingestão, transformação e modelagem (Python, Supabase/Postgres, dbt, Airflow).
 2. **Analytics de Confiabilidade** — MTBF, MTTR, disponibilidade, taxa de falha, custos.
-3. **Ciência de Dados** — predição de RUL sobre as séries de sensores. *(Fase atual — ver [docs/phase3-ml.md](docs/phase3-ml.md))*
+3. **Ciência de Dados** — predição de RUL, detecção de anomalia e agrupamento de modos de falha sobre as séries de sensores. *(Fase atual — ver [docs/phase3-ml.md](docs/phase3-ml.md) e [docs/phase3-anomaly.md](docs/phase3-anomaly.md))*
 4. **Disponibilização** — dashboards Power BI, API, modelos versionados.
 5. **IA Generativa** — copiloto de manutenção com RAG.
 
@@ -58,6 +58,8 @@ Python · PostgreSQL (Supabase) · dbt · Apache Airflow (Docker Compose) · Pow
 | `make dbt-build` | todos os modelos dbt + testes genéricos e singulares |
 | `make dbt-freshness` | freshness das sources em `raw` |
 | `make train-rul` | treina os modelos de RUL e regenera [docs/ml-results/](docs/ml-results/) |
+| `make detect-anomalies` | avalia os detectores de anomalia e regenera o relatório |
+| `make cluster-fault-modes` | agrupa as assinaturas de degradação e regenera o relatório |
 
 O CI ([.github/workflows/](.github/workflows/)) usa path filters: mudança em
 `dbt/` roda o workflow do dbt, mudança em `engineering/` roda os dois. O
@@ -70,5 +72,6 @@ sem precisar de nenhum secret.
 - [docs/architecture.md](docs/architecture.md) — visão das 5 fases e fluxo de dados
 - [docs/data-dictionary/](docs/data-dictionary/) — schema e regras de geração de cada dataset
 - [docs/phase3-ml.md](docs/phase3-ml.md) — Fase 3: features, protocolo de avaliação e limitações do modelo de RUL
+- [docs/phase3-anomaly.md](docs/phase3-anomaly.md) — Fase 3: detecção de anomalia e por que o tipo de falha só pode ser agrupado, não classificado
 - [docs/ml-results/](docs/ml-results/) — métricas do modelo, geradas pelo treino (não editadas à mão)
 - [docs/adr/](docs/adr/) — decisões de arquitetura (monorepo, SQLAlchemy Core, pin do dbt, pooler do Supabase, histórico sintético)

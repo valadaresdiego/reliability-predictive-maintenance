@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 
 from engineering.common.logging_utils import get_logger
-from engineering.ml.dataset import TARGET, UNCAPPED_TARGET, RulDataset
+from engineering.ml.dataset import TARGET, UNCAPPED_TARGET, RulDataset, z_score_columns
 
 logger = get_logger(__name__)
 
@@ -42,7 +42,7 @@ class SequenceDataset:
 
 def sequence_feature_columns(all_features: list[str]) -> list[str]:
     """So os z-scores por regime: as features moveis sao derivaveis da janela."""
-    return [c for c in all_features if c.endswith("_z")]
+    return z_score_columns(all_features)
 
 
 def _pad_or_trim(window: np.ndarray, length: int) -> np.ndarray:

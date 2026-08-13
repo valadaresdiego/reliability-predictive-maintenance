@@ -1,4 +1,4 @@
-.PHONY: install lint format ingest-cmapss synth validate dbt-run dbt-test dbt-build dbt-freshness train-rul mlflow-ui airflow-up airflow-down test
+.PHONY: install lint format ingest-cmapss synth validate dbt-run dbt-test dbt-build dbt-freshness train-rul detect-anomalies cluster-fault-modes mlflow-ui airflow-up airflow-down test
 
 install:
 	pip install -e ".[dev]"
@@ -33,6 +33,12 @@ dbt-freshness:
 
 train-rul:
 	python -m engineering.ml.train
+
+detect-anomalies:
+	python -m engineering.ml.anomaly
+
+cluster-fault-modes:
+	python -m engineering.ml.fault_modes
 
 mlflow-ui:
 	mlflow ui --backend-store-uri sqlite:///mlflow.db

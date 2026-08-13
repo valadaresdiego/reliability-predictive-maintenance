@@ -3,6 +3,10 @@
 Prever a **vida útil restante** (RUL, *Remaining Useful Life*) de cada turbina a
 partir das séries de sensores do NASA C-MAPSS FD004.
 
+As outras duas perguntas sobre o mesmo motor — *algo mudou agora?* e *que tipo
+de falha?* — estão em [phase3-anomaly.md](phase3-anomaly.md), sobre a mesma
+camada de features.
+
 ## Princípio de linhagem
 
 O treino consome **exclusivamente** telemetria real (`raw.cmapss_cycles`,

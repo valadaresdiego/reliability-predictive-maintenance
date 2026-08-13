@@ -1,4 +1,4 @@
-"""Gera o relatorio versionado de resultados do treino.
+"""Gera o relatorio versionado de resultados do treino de RUL.
 
 Motivo: o MLflow guarda tudo em mlflow.db e mlruns/, que sao gitignored --
 banco e binarios nao pertencem ao repositorio. So que isso deixava os
@@ -11,19 +11,19 @@ metricas e o contexto que as torna auditaveis (commit, dimensoes do dataset,
 teto do alvo), mais um CSV para consumo programatico. A documentacao narrativa
 passa a referenciar este arquivo em vez de repetir os numeros.
 """
-import subprocess
-from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
 
 from engineering.common.config import REPO_ROOT
 from engineering.common.logging_utils import get_logger
+from engineering.ml.reporting import RESULTS_DIR, generated_at, git_revision, markdown_table
+from engineering.ml.reporting import ptbr as _ptbr
 
 logger = get_logger(__name__)
 
-REPORT_PATH = REPO_ROOT / "docs" / "ml-results" / "rul-model-results.md"
-CSV_PATH = REPO_ROOT / "docs" / "ml-results" / "rul-model-results.csv"
+REPORT_PATH = RESULTS_DIR / "rul-model-results.md"
+CSV_PATH = RESULTS_DIR / "rul-model-results.csv"
 
 _COLUMN_LABELS = {
     "model": "Modelo",
@@ -35,43 +35,6 @@ _COLUMN_LABELS = {
     "test_cmapss_score": "Score C-MAPSS",
 }
 _TEXT_COLUMNS = {"model", "family"}
-
-
-def _ptbr(value: float, decimals: int = 2) -> str:
-    """Formata no padrao pt-BR (milhar com ponto, decimal com virgula)."""
-    return f"{value:,.{decimals}f}".translate(str.maketrans({",": ".", ".": ","}))
-
-
-def _git_revision() -> str:
-    """Commit em que os numeros foram produzidos. 'indisponivel' se git nao responder."""
-    try:
-        sha = subprocess.check_output(
-            ["git", "rev-parse", "--short", "HEAD"],
-            cwd=REPO_ROOT,
-            text=True,
-            stderr=subprocess.DEVNULL,
-        ).strip()
-        dirty = subprocess.check_output(
-            ["git", "status", "--porcelain"],
-            cwd=REPO_ROOT,
-            text=True,
-            stderr=subprocess.DEVNULL,
-        ).strip()
-        return f"{sha} (com alteracoes nao commitadas)" if dirty else sha
-    except (subprocess.SubprocessError, FileNotFoundError, OSError):
-        return "indisponivel"
-
-
-def _markdown_table(summary: pd.DataFrame) -> str:
-    cols = [c for c in _COLUMN_LABELS if c in summary.columns]
-    lines = [
-        "| " + " | ".join(_COLUMN_LABELS[c] for c in cols) + " |",
-        "|" + "".join("---|" if c in _TEXT_COLUMNS else "---:|" for c in cols),
-    ]
-    for _, row in summary.iterrows():
-        cells = [str(row[c]) if c in _TEXT_COLUMNS else _ptbr(row[c]) for c in cols]
-        lines.append("| " + " | ".join(cells) + " |")
-    return "\n".join(lines)
 
 
 def _comparison_section(summary: pd.DataFrame) -> str:
@@ -168,7 +131,7 @@ def build_report(summary: pd.DataFrame, ctx: dict) -> str:
      `make train-rul` para atualizar. A narrativa (metodologia, protocolo de
      avaliacao e limitacoes) fica em docs/phase3-ml.md. -->
 
-{_markdown_table(summary)}
+{markdown_table(summary, _COLUMN_LABELS, _TEXT_COLUMNS)}
 
 **Promovido no MLflow Model Registry como `cmapss_rul_regressor`:** `{best}`
 (escolhido pelo score do C-MAPSS -- ver a recomendacao abaixo).
@@ -218,8 +181,8 @@ def write_report(summary: pd.DataFrame, data, cv_splits: int) -> Path:
     rul_cap = float(data.train[TARGET].max())
 
     ctx = {
-        "generated_at": datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC"),
-        "git_revision": _git_revision(),
+        "generated_at": generated_at(),
+        "git_revision": git_revision(),
         "n_train_rows": len(data.train),
         "n_train_units": int(data.train["unit_number"].nunique()),
         "n_test_units": len(data.test),

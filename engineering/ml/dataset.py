@@ -86,6 +86,17 @@ class RulDataset:
         return self.train["unit_number"]
 
 
+def z_score_columns(all_features: list[str]) -> list[str]:
+    """So os z-scores por regime, sem as features moveis derivadas deles.
+
+    Usado por todo consumidor que ve a serie temporal em vez de uma linha
+    isolada (janelas do LSTM, deteccao de anomalia, assinatura de modo de
+    falha): para esses, `*_roll_mean`/`*_roll_std` sao redundantes -- derivam
+    da propria janela que eles ja recebem.
+    """
+    return [c for c in all_features if c.endswith("_z")]
+
+
 def load_features(engine=None) -> pd.DataFrame:
     engine = engine or get_engine()
     with engine.connect() as conn:

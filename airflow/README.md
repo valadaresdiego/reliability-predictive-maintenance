@@ -19,8 +19,18 @@ destino dos dados de negócio (`raw.*` e schemas do dbt).
 | `generate_synthetic_data` | Gera e carrega os **6** datasets sintéticos (`asset_master`, `asset_lifecycle_runs`, `maintenance_logs`, `maintenance_orders`, `production`, `finance_costs`) + validação de integridade referencial. Depende logicamente do anterior (usa `max_cycle` por unit). |
 | `run_dbt` | `dbt seed` + `dbt run`/`test` por camada (staging → intermediate → marts). Os testes singulares entram junto: `--select <camada>` já arrasta os testes que dependem dos modelos selecionados. |
 | `phase1_master` | Encadeia os três acima (via `TriggerDagRunOperator`, aguardando conclusão) — ponto de entrada único e idempotente para reproduzir o pipeline do zero. |
+| `train_rul_model` | Fase 3: treina os modelos de RUL sobre `mart_ml_features_cmapss`, registra no MLflow e falha se o melhor não superar o baseline. |
+| `health_analytics` | Fase 3: avalia os detectores de anomalia (falha se nenhum couber no orçamento de falso alarme) e agrupa as assinaturas de modo de falha. |
 
 Rode `phase1_master` manualmente pela UI (ou `airflow dags trigger phase1_master` dentro do container).
+Os dois DAGs da Fase 3 consomem o mart de features publicado, então dependem de
+`run_dbt` já ter rodado — por isso não entram no encadeamento do `phase1_master`.
+
+Nenhum dos dois grava em `docs/ml-results/`: `docs/` não é montado no container,
+e o arquivo iria para um caminho descartado dando a impressão de estar
+atualizado. Os artefatos versionados saem do fluxo de desenvolvimento
+(`make train-rul`, `make detect-anomalies`, `make cluster-fault-modes`); o
+registro de execução do orquestrador é o MLflow e o log da task.
 
 ## Confiabilidade das tasks
 
