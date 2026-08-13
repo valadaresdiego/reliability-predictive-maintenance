@@ -8,14 +8,14 @@ enxerguem exatamente as mesmas colunas.
 from dataclasses import dataclass
 
 import pandas as pd
-from sqlalchemy import text
 
-from engineering.common.db import get_engine
+from engineering.common.db import read_table
 from engineering.common.logging_utils import get_logger
 
 logger = get_logger(__name__)
 
-FEATURES_TABLE = "staging_marts.mart_ml_features_cmapss"
+FEATURES_SCHEMA = "staging_marts"
+FEATURES_TABLE = "mart_ml_features_cmapss"
 
 # Colunas que identificam a linha ou sao alvo -- tudo o que sobra e feature.
 _ID_COLUMNS = [
@@ -98,9 +98,18 @@ def z_score_columns(all_features: list[str]) -> list[str]:
 
 
 def load_features(engine=None) -> pd.DataFrame:
-    engine = engine or get_engine()
-    with engine.connect() as conn:
-        df = pd.read_sql(text(f"select * from {FEATURES_TABLE}"), conn)  # noqa: S608 - tabela fixa
+    """Le o mart de features via SQLAlchemy Core, NAO via pandas.read_sql().
+
+    Nao e preferencia de estilo. O Airflow 2.9.x traz SQLAlchemy 1.4.x e quebra
+    se for forcado para >=2.0, mas `pandas.read_sql()` exige >=2.0 para
+    reconhecer a conexao (pandas.compat._optional.VERSIONS) -- com 1.4 ele cai
+    no caminho de DBAPI cru e levanta "Query must be a string unless using
+    sqlalchemy". O codigo funcionava localmente e falhava dentro do container.
+
+    E a mesma regra que engineering/common/db.py segue desde a Fase 1, e o
+    motivo esta comentado em airflow/requirements.txt.
+    """
+    df = read_table(FEATURES_TABLE, schema=FEATURES_SCHEMA, engine=engine)
     logger.info("Features carregadas: %d linhas, %d colunas", len(df), len(df.columns))
     return df
 

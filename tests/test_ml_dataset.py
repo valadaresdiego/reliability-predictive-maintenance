@@ -81,3 +81,33 @@ def test_groups_align_with_train_rows(fake_features):
     """GroupKFold quebra se os grupos nao tiverem o mesmo comprimento das linhas."""
     data = build_dataset(fake_features)
     assert len(data.train_groups) == len(data.X_train)
+
+
+def test_features_are_read_through_sqlalchemy_core(monkeypatch):
+    """`load_features` NAO pode usar pandas.read_sql().
+
+    O Airflow 2.9.x traz SQLAlchemy 1.4.x e quebra se for forcado para >=2.0,
+    mas `pandas.read_sql()` so reconhece a conexao a partir da 2.0 -- com a 1.4
+    ele cai no caminho de DBAPI cru e levanta "Query must be a string unless
+    using sqlalchemy". O sintoma e traicoeiro: funciona no dev local (onde a
+    SQLAlchemy e 2.x) e falha so dentro do container.
+
+    Este teste fixa a regra que engineering/common/db.py ja segue desde a Fase
+    1, porque a alternativa e descobrir de novo pela task vermelha.
+    """
+    from engineering.ml import dataset
+
+    called = {}
+
+    def fake_read_table(table, schema, engine=None):
+        called["table"], called["schema"] = table, schema
+        return pd.DataFrame({"unit_number": [1]})
+
+    monkeypatch.setattr(dataset, "read_table", fake_read_table)
+    monkeypatch.setattr(
+        pd, "read_sql", lambda *a, **k: pytest.fail("load_features usou pandas.read_sql()")
+    )
+
+    dataset.load_features()
+
+    assert called == {"table": dataset.FEATURES_TABLE, "schema": dataset.FEATURES_SCHEMA}
