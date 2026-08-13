@@ -56,8 +56,8 @@ ciclos de atraso -- e o mostrador certo para calibrar a tolerancia da operacao a
 
 | | |
 |---|---|
-| Gerado em | 2026-08-13 19:06 UTC |
-| Commit | `0a7a106 (com alteracoes nao commitadas)` |
+| Gerado em | 2026-08-13 19:21 UTC |
+| Commit | `90133e9` |
 | Unidades avaliadas | 249 (split `train`, que roda ate a falha) |
 | Ciclos | 61.249 |
 | Ciclos saudaveis (RUL > 125) | 29.875 |
