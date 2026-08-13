@@ -94,8 +94,8 @@ particao nao e arbitraria.
 
 | | |
 |---|---|
-| Gerado em | 2026-08-13 19:11 UTC |
-| Commit | `0a7a106 (com alteracoes nao commitadas)` |
+| Gerado em | 2026-08-13 19:27 UTC |
+| Commit | `cd79ad3` |
 | Unidades agrupadas | 249 (split `train`, que roda ate a falha) |
 | Unidades descartadas | 0 (sem regiao saudavel observavel) |
 | Sensores na assinatura | 16 (z-score por regime) |
