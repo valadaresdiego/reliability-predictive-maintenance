@@ -37,7 +37,7 @@ deixar de ser trivial.
 Isso e uma regra, nao uma escolha manual: se o modelo sequencial passar a ganhar por margem
 acima da tolerancia, ele volta a ser promovido automaticamente. Ver [promotion.py](../../engineering/ml/promotion.py).
 
-Contra o `baseline_mean`, o `lstm` reduz o RMSE de 54,90 para 27,01 (51% menor) e o score de 189.683 para 5.554 (34x menor).
+Contra o `baseline_mean`, o `gbt` reduz o RMSE de 54,90 para 28,34 (48% menor) e o score de 189.683 para 5.614 (34x menor).
 
 ### Sequencial vs tabular
 
@@ -74,8 +74,8 @@ ele nao da para dizer se um RMSE de 27 e bom.
 
 | | |
 |---|---|
-| Gerado em | 2026-08-14 18:09 UTC |
-| Commit | `09f091b (com alteracoes nao commitadas)` |
+| Gerado em | 2026-08-14 18:43 UTC |
+| Commit | `bd1b830 (com alteracoes nao commitadas)` |
 | Linhas de treino | 61.249 |
 | Unidades de treino | 249 |
 | Unidades de teste | 248 |

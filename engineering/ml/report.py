@@ -130,7 +130,11 @@ def _comparison_section(summary: pd.DataFrame) -> str:
 
     if not baseline.empty and not learned.empty:
         b = baseline.iloc[0]
-        best = by_score
+        # Compara o PROMOVIDO com o piso, e nao o de melhor score: e o modelo
+        # promovido que vai para producao, entao e o ganho dele que interessa
+        # ao leitor. Usar o melhor numero aqui anunciaria uma reducao de erro
+        # que ninguem vai receber.
+        best = select_serving_model(summary)
         lines += [
             "",
             f"Contra o `baseline_mean`, o `{best['model']}` reduz o RMSE de {_ptbr(b['test_rmse'])} para "
