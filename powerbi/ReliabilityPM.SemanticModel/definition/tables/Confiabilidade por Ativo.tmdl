@@ -1,0 +1,215 @@
+/// KPIs de confiabilidade e cadastro por ativo (497 linhas, a frota inteira).
+/// Vem de staging_marts.mart_reliability_by_asset.
+///
+/// Faz o papel de dimensao do modelo: e por aqui que planta, tipo de
+/// equipamento e criticidade filtram tudo o mais.
+///
+/// ATENCAO as colunas de razao (mtbf_days, mttr_hours, availability_pct,
+/// cost_per_downtime_hour, failure_rate_per_year): elas estao OCULTAS de
+/// proposito. Razao nao e aditiva -- somar ou tirar media de MTBF entre ativos
+/// da um numero errado. Para qualquer agregacao use as medidas da tabela
+/// 'Medidas', que recalculam a razao a partir das somas brutas. As colunas
+/// ficam no modelo porque sao uteis em uma tabela ativo a ativo, mas ocultas
+/// para que ninguem as arraste para um cartao de total por engano.
+table 'Confiabilidade por Ativo'
+	lineageTag: 0921a3b4-5c6d-4e7f-8091-a2b3c4d5e6f7
+
+	column asset_id
+		dataType: string
+		lineageTag: 1a32b4c5-6d7e-4f80-91a2-b3c4d5e6f708
+		summarizeBy: none
+		sourceColumn: asset_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column equipment_type
+		dataType: string
+		lineageTag: 2b43c5d6-7e8f-4091-a2b3-c4d5e6f70819
+		summarizeBy: none
+		sourceColumn: equipment_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column plant_code
+		dataType: string
+		lineageTag: 3c54d6e7-8f90-41a2-b3c4-d5e6f708192a
+		summarizeBy: none
+		sourceColumn: plant_code
+
+		annotation SummarizationSetBy = Automatic
+
+	/// high / medium / low. E a dimensao de CONSEQUENCIA da matriz de risco.
+	column criticality
+		dataType: string
+		lineageTag: 4d65e7f8-9001-42b3-c4d5-e6f708192a3b
+		summarizeBy: none
+		sourceColumn: criticality
+
+		annotation SummarizationSetBy = Automatic
+
+	/// train = ja falhou (historico); test = em operacao. So os `test` tem
+	/// previsao em 'Saude do Ativo'.
+	column cmapss_dataset_split
+		dataType: string
+		lineageTag: 5e76f809-0112-43c4-d5e6-f708192a3b4c
+		summarizeBy: none
+		sourceColumn: cmapss_dataset_split
+
+		annotation SummarizationSetBy = Automatic
+
+	column n_failures_total
+		dataType: int64
+		formatString: 0
+		lineageTag: 6f87091a-1223-44d5-e6f7-08192a3b4c5d
+		summarizeBy: sum
+		sourceColumn: n_failures_total
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_uptime_days
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 7098102b-2334-45e6-f708-192a3b4c5d6e
+		summarizeBy: sum
+		sourceColumn: total_uptime_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column n_repairs
+		dataType: int64
+		formatString: 0
+		lineageTag: 81a9213c-3445-46f7-0819-2a3b4c5d6e7f
+		summarizeBy: sum
+		sourceColumn: n_repairs
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_downtime_hours_corrective
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 92ba324d-4556-4708-192a-3b4c5d6e7f80
+		summarizeBy: sum
+		sourceColumn: total_downtime_hours_corrective
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_cost
+		dataType: double
+		formatString: \R$ #,0.00;(\R$ #,0.00);\R$ #,0.00
+		lineageTag: a3cb435e-5667-4819-2a3b-4c5d6e7f8091
+		summarizeBy: sum
+		sourceColumn: total_cost
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_cost_corrective
+		dataType: double
+		formatString: \R$ #,0.00;(\R$ #,0.00);\R$ #,0.00
+		lineageTag: b4dc546f-6778-491a-3b4c-5d6e7f809102
+		summarizeBy: sum
+		sourceColumn: total_cost_corrective
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_cost_preventive
+		dataType: double
+		formatString: \R$ #,0.00;(\R$ #,0.00);\R$ #,0.00
+		lineageTag: c5ed6570-7889-4a2b-4c5d-6e7f80910213
+		summarizeBy: sum
+		sourceColumn: total_cost_preventive
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_cost_predictive
+		dataType: double
+		formatString: \R$ #,0.00;(\R$ #,0.00);\R$ #,0.00
+		lineageTag: d6fe7681-899a-4b3c-5d6e-7f8091021324
+		summarizeBy: sum
+		sourceColumn: total_cost_predictive
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_production_lost
+		dataType: double
+		formatString: #,0.0
+		lineageTag: e70f8792-9aab-4c4d-6e7f-809102132435
+		summarizeBy: sum
+		sourceColumn: total_production_lost
+
+		annotation SummarizationSetBy = Automatic
+
+	column days_since_last_failure
+		dataType: int64
+		formatString: 0
+		lineageTag: f8109803-abbc-4d5e-7f80-910213243546
+		summarizeBy: none
+		sourceColumn: days_since_last_failure
+
+		annotation SummarizationSetBy = Automatic
+
+	/// OCULTA: razao nao aditiva. Use a medida [MTBF (dias)].
+	column mtbf_days
+		isHidden
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 0921a914-bccd-4e6f-8091-021324354657
+		summarizeBy: none
+		sourceColumn: mtbf_days
+
+		annotation SummarizationSetBy = Automatic
+
+	/// OCULTA: razao nao aditiva. Use a medida [MTTR (horas)].
+	column mttr_hours
+		isHidden
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 1a32ba25-cdde-4f70-9102-132435465768
+		summarizeBy: none
+		sourceColumn: mttr_hours
+
+		annotation SummarizationSetBy = Automatic
+
+	/// OCULTA: razao nao aditiva. Use [Disponibilidade Media por Ativo %] e
+	/// leia a descricao dela antes -- ela NAO e a disponibilidade da frota.
+	column availability_pct
+		isHidden
+		dataType: double
+		formatString: 0.00
+		lineageTag: 2b43cb36-deef-4081-0213-243546576879
+		summarizeBy: none
+		sourceColumn: availability_pct
+
+		annotation SummarizationSetBy = Automatic
+
+	/// OCULTA: razao nao aditiva. Use a medida [Taxa de Falha (por ano)].
+	column failure_rate_per_year
+		isHidden
+		dataType: double
+		formatString: 0.000
+		lineageTag: 3c54dc47-ef00-4192-1324-35465768798a
+		summarizeBy: none
+		sourceColumn: failure_rate_per_year
+
+		annotation SummarizationSetBy = Automatic
+
+	/// OCULTA: razao nao aditiva. Use a medida [Custo por Hora Parada].
+	column cost_per_downtime_hour
+		isHidden
+		dataType: double
+		formatString: \R$ #,0.00;(\R$ #,0.00);\R$ #,0.00
+		lineageTag: 4d65ed58-f011-42a3-2435-465768798a9b
+		summarizeBy: none
+		sourceColumn: cost_per_downtime_hour
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Confiabilidade por Ativo' = m
+		mode: import
+		source =
+				let
+				    Origem = PostgreSQL.Database(ServerHost, DatabaseName),
+				    Dados = Origem{[Schema="staging_marts",Item="mart_reliability_by_asset"]}[Data]
+				in
+				    Dados
+
+	annotation PBI_ResultType = Table

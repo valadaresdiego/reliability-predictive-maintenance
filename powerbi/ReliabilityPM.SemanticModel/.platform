@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "ReliabilityPM"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "6f1a2c48-3d5b-47e0-9a11-2c8f4d7b6e01"
+  }
+}

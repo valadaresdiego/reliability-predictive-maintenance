@@ -1,0 +1,186 @@
+/// Tabela sem dados, so para hospedar as medidas em um lugar unico.
+///
+/// O principio que governa este arquivo: **nenhuma medida reimplementa regra
+/// de negocio que o dbt ja possui**. Faixa de risco, prioridade e RUL vem
+/// prontos das tabelas. O que o DAX faz aqui e o que so o DAX pode fazer --
+/// recalcular razoes na agregacao que o usuario escolheu no visual.
+///
+/// Isso e mais que estilo. As colunas de razao do mart (MTBF, MTTR,
+/// disponibilidade, taxa de falha) NAO SAO ADITIVAS: somar ou tirar media
+/// delas entre ativos produz um numero errado, e errado em silencio. As
+/// medidas abaixo recalculam cada razao a partir das SOMAS BRUTAS, que e a
+/// unica forma de o total da planta bater com a soma dos ativos dela.
+table Medidas
+	lineageTag: 0921b914-acdd-4e6f-e0f1-021324354657
+
+	column Placeholder
+		isHidden
+		dataType: int64
+		formatString: 0
+		lineageTag: 1a32ca25-bdee-4f70-f102-132435465768
+		summarizeBy: none
+		sourceColumn: [Value]
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Quantos ativos estao em operacao no recorte atual. Sao os 248 do split
+	/// `test`; os `train` ja falharam e nao aparecem em 'Saude do Ativo'.
+	measure 'Ativos em Operacao' = COUNTROWS('Saude do Ativo')
+		formatString: #,0
+		lineageTag: 2b43db36-cef0-4081-0213-243546576879
+
+	/// Ativos com alarme de anomalia ativo. Independe do RUL previsto -- e o
+	/// segundo modelo dizendo que o comportamento mudou agora.
+	measure 'Ativos em Alarme' =
+			CALCULATE(
+			    COUNTROWS('Saude do Ativo'),
+			    'Saude do Ativo'[anomaly_alarm] = TRUE()
+			)
+		formatString: #,0
+		lineageTag: 3c54ec47-df01-4192-1324-35465768798a
+
+	measure '% da Frota em Alarme' = DIVIDE([Ativos em Alarme], [Ativos em Operacao])
+		formatString: 0.0%
+		lineageTag: 4d65fd58-e012-42a3-2435-465768798a9b
+
+	/// Ativos na prioridade mais urgente da matriz de risco. E o numero que
+	/// dimensiona a fila de trabalho da semana.
+	measure 'Ativos em P1' =
+			CALCULATE(
+			    COUNTROWS('Saude do Ativo'),
+			    'Saude do Ativo'[priority_tier] = "P1"
+			)
+		formatString: #,0
+		lineageTag: 5e760e69-f123-43b4-3546-5768798a9bac
+
+	measure 'Ativos em Risco Critico' =
+			CALCULATE(
+			    COUNTROWS('Saude do Ativo'),
+			    'Saude do Ativo'[risk_band] = "critico"
+			)
+		formatString: #,0
+		lineageTag: 6f871f7a-0234-44c5-4657-68798a9bacbd
+
+	/// Mediana e nao media: a distribuicao de RUL e truncada no teto de 125,
+	/// entao a media e puxada pelo teto e diz menos sobre a frota.
+	measure 'RUL Previsto Mediano' = MEDIAN('Saude do Ativo'[predicted_rul])
+		formatString: #,0.0
+		lineageTag: 70982f8b-1345-45d6-5768-798a9bacbdce
+
+	/// O ativo mais urgente do recorte. Util como cartao de alerta.
+	measure 'Menor RUL Previsto' = MIN('Saude do Ativo'[predicted_rul])
+		formatString: #,0.0
+		lineageTag: 81a93f9c-2456-46e7-6879-8a9bacbdcedf
+
+	/// Ha quantos ciclos, em media, os alarmes ativos estao abertos. Cresce
+	/// quando a equipe nao atende -- e o sinal de fila represada.
+	measure 'Antecedencia Media do Alarme' =
+			CALCULATE(
+			    AVERAGE('Saude do Ativo'[cycles_since_alarm]),
+			    'Saude do Ativo'[anomaly_alarm] = TRUE()
+			)
+		formatString: #,0.0
+		lineageTag: 92ba4fad-3567-47f8-798a-9bacbdcedfe0
+
+	/// MTBF recalculado a partir das somas, NAO a media da coluna mtbf_days.
+	/// Media de razao nao e a razao das medias: um ativo com 1 falha em 10
+	/// dias e outro com 1 falha em 1000 dias tem MTBF medio de 505 dias, mas o
+	/// MTBF real do par e 505... e com contagens diferentes de falha a conta
+	/// deixa de coincidir. Somar numerador e denominador e o unico jeito de o
+	/// total da planta bater com a soma dos ativos.
+	measure 'MTBF (dias)' =
+			DIVIDE(
+			    SUM('Confiabilidade por Ativo'[total_uptime_days]),
+			    SUM('Confiabilidade por Ativo'[n_failures_total])
+			)
+		formatString: #,0.0
+		lineageTag: a3cb5fbe-4678-4809-8a9b-acbdcedfe0f1
+
+	/// MTTR recalculado a partir das somas, pelo mesmo motivo do MTBF.
+	measure 'MTTR (horas)' =
+			DIVIDE(
+			    SUM('Confiabilidade por Ativo'[total_downtime_hours_corrective]),
+			    SUM('Confiabilidade por Ativo'[n_repairs])
+			)
+		formatString: #,0.0
+		lineageTag: b4dc6fcf-5789-491a-9bac-bdcedfe0f102
+
+	/// Taxa de falha anualizada, recalculada das somas.
+	measure 'Taxa de Falha (por ano)' =
+			DIVIDE(
+			    SUM('Confiabilidade por Ativo'[n_failures_total]) * 365.0,
+			    SUM('Confiabilidade por Ativo'[total_uptime_days])
+			)
+		formatString: #,0.000
+		lineageTag: c5ed7fd0-689a-4a2b-acbd-cedfe0f10213
+
+	/// ATENCAO ao nome: e a media SIMPLES da disponibilidade dos ativos, e
+	/// NAO a disponibilidade da frota. As duas so coincidem se todos os ativos
+	/// tiverem o mesmo periodo observado.
+	///
+	/// A disponibilidade correta da frota exigiria as horas paradas e os dias
+	/// observados como colunas brutas, que mart_reliability_by_asset nao
+	/// expoe. Para o numero certo em qualquer agregacao use
+	/// [Disponibilidade Mensal %], que vem do mart mensal -- la os componentes
+	/// existem. O nome longo desta medida e deliberado: e o que impede alguem
+	/// de coloca-la num cartao de "disponibilidade da planta".
+	measure 'Disponibilidade Media por Ativo %' = AVERAGE('Confiabilidade por Ativo'[availability_pct])
+		formatString: 0.00
+		lineageTag: d6fe8fe1-79ab-4b3c-bdce-dfe0f1021324
+
+	/// Disponibilidade recalculada a partir dos componentes brutos. Esta E
+	/// aditiva no sentido certo: vale para um ativo, uma planta ou a frota.
+	measure 'Disponibilidade Mensal %' =
+			VAR HorasTotais = SUM('Confiabilidade Mensal'[days_in_month]) * 24.0
+			VAR HorasParadas = SUM('Confiabilidade Mensal'[downtime_hours])
+			RETURN
+			    DIVIDE(HorasTotais - HorasParadas, HorasTotais) * 100.0
+		formatString: 0.00
+		lineageTag: e70f9ff2-8abc-4c4d-cedf-e0f102132435
+
+	measure 'Custo Total' = SUM('Confiabilidade por Ativo'[total_cost])
+		formatString: \R$ #,0.00;(\R$ #,0.00);\R$ #,0.00
+		lineageTag: f810af03-9bcd-4d5e-dfe0-f10213243546
+
+	measure 'Custo Corretivo' = SUM('Confiabilidade por Ativo'[total_cost_corrective])
+		formatString: \R$ #,0.00;(\R$ #,0.00);\R$ #,0.00
+		lineageTag: 0921bf14-acde-4e6f-e0f1-021324354657
+
+	/// A metrica que a Fase 3 existe para derrubar: quanto do gasto vai para
+	/// conserto de quebra em vez de intervencao planejada.
+	measure '% Custo Corretivo' = DIVIDE([Custo Corretivo], [Custo Total])
+		formatString: 0.0%
+		lineageTag: 1a32cf25-bdef-4f70-f102-132435465768
+
+	measure 'Producao Perdida' = SUM('Confiabilidade por Ativo'[total_production_lost])
+		formatString: #,0.0
+		lineageTag: 2b43df36-cef0-4081-0213-243546576879
+
+	/// Custo corretivo por hora de parada. Difere levemente do
+	/// cost_per_downtime_hour do mart, que usa o custo de BREAKDOWN no
+	/// numerador -- aqui usamos o corretivo, que e o que esta exposto. Nos
+	/// dados atuais toda ordem corretiva e breakdown, entao os dois coincidem;
+	/// se essa regra mudar, esta medida passa a superestimar.
+	measure 'Custo por Hora Parada' =
+			DIVIDE(
+			    SUM('Confiabilidade por Ativo'[total_cost_corrective]),
+			    SUM('Confiabilidade por Ativo'[total_downtime_hours_corrective])
+			)
+		formatString: \R$ #,0.00;(\R$ #,0.00);\R$ #,0.00
+		lineageTag: 3c54ef47-df01-4192-1324-35465768798a
+
+	/// Custo historico concentrado nos ativos que a fila manda atender agora.
+	/// E o argumento economico da priorizacao: quanto esta em jogo no topo.
+	measure 'Custo dos Ativos em P1' =
+			CALCULATE(
+			    [Custo Total],
+			    'Saude do Ativo'[priority_tier] = "P1"
+			)
+		formatString: \R$ #,0.00;(\R$ #,0.00);\R$ #,0.00
+		lineageTag: 4d65ff58-e012-42a3-2435-465768798a9b
+
+	partition Medidas = calculated
+		mode: import
+		source = {0}
+
+	annotation PBI_Id = e5b2f7c94a1d4e60b3f8a2c17d09e845

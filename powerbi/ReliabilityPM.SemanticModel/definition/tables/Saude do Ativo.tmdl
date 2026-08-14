@@ -1,0 +1,171 @@
+/// Estado de saude previsto por ativo EM OPERACAO (248 dos 497). Vem de
+/// staging_marts.mart_asset_health. Os ativos do split `train` do C-MAPSS nao
+/// aparecem: rodaram ate a falha, sao historico e nao frota.
+///
+/// Esta tabela carrega SO as colunas de risco (Fase 3) e a priorizacao. Os
+/// atributos de cadastro e os KPIs de confiabilidade vivem em 'Confiabilidade
+/// por Ativo' e chegam aqui pelo relacionamento -- duplica-los nas duas
+/// tabelas criaria dois caminhos para o mesmo campo e ambiguidade no filtro.
+table 'Saude do Ativo'
+	lineageTag: 1a4f7c92-6b0d-4e83-95a2-7d1c5e8b3f40
+
+	column asset_id
+		dataType: string
+		lineageTag: 2b5e8d03-7c1e-4f94-86b3-8e2d6f9c4a51
+		summarizeBy: none
+		sourceColumn: asset_id
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Ciclo em que o ativo foi pontuado (ultima leitura observada).
+	column scored_at_cycle
+		dataType: int64
+		formatString: 0
+		lineageTag: 3c6f9e14-8d2f-40a5-97c4-9f3e7a0d5b62
+		summarizeBy: none
+		sourceColumn: scored_at_cycle
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Vida util restante prevista, em ciclos. Teto de 125 (ADR 0006): acima
+	/// disso o modelo nao distingue, entao 125 significa "muita folga", nao
+	/// exatamente 125.
+	column predicted_rul
+		dataType: double
+		formatString: 0.0
+		lineageTag: 4d70af25-9e30-41b6-a8d5-a04f8b1e6c73
+		summarizeBy: none
+		sourceColumn: predicted_rul
+
+		annotation SummarizationSetBy = Automatic
+
+	column anomaly_alarm
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 5e81b036-af41-42c7-b9e6-b1509c2f7d84
+		summarizeBy: none
+		sourceColumn: anomaly_alarm
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Ciclo em que o alarme de anomalia disparou. Nulo se nunca disparou.
+	column anomaly_alarm_cycle
+		dataType: int64
+		formatString: 0
+		lineageTag: 6f92c147-b052-43d8-caf7-c261ad308e95
+		summarizeBy: none
+		sourceColumn: anomaly_alarm_cycle
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Ha quantos ciclos o alarme esta ativo. E a antecedencia que a equipe
+	/// ja teve para agir.
+	column cycles_since_alarm
+		dataType: int64
+		formatString: 0
+		lineageTag: 70a3d258-c163-44e9-db08-d372be419fa6
+		summarizeBy: none
+		sourceColumn: cycles_since_alarm
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Grupo de assinatura de degradacao (0 ou 1). NAO e um modo de falha
+	/// rotulado: o FD004 tem 2 modos documentados mas nao entrega o rotulo,
+	/// entao isto e agrupamento nao-supervisionado. Ver docs/phase3-anomaly.md.
+	column fault_mode_cluster
+		dataType: int64
+		formatString: 0
+		lineageTag: 81b4e369-d274-45fa-ec19-e483cf52a0b7
+		summarizeBy: none
+		sourceColumn: fault_mode_cluster
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Magnitude do desvio antes de normalizar. Valor BAIXO significa que a
+	/// unidade ainda nao degradou e a atribuicao de cluster acima nao merece
+	/// confianca.
+	column fault_mode_deviation
+		dataType: double
+		formatString: 0.00
+		lineageTag: 92c5f47a-e385-46ab-fd2a-f594d063b1c8
+		summarizeBy: none
+		sourceColumn: fault_mode_deviation
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Faixa de risco, ja escalada quando ha alarme de anomalia ativo.
+	/// Calculada em macro dbt (asset_risk.sql), nao aqui.
+	column risk_band
+		dataType: string
+		lineageTag: a3d6058b-f496-47bc-0e3b-06a5e174c2d9
+		summarizeBy: none
+		sourceColumn: risk_band
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Prioridade da matriz de risco (risco x criticidade). P1 e a mais urgente.
+	column priority_tier
+		dataType: string
+		lineageTag: b4e7169c-05a7-48cd-1f4c-17b6f285d3ea
+		summarizeBy: none
+		sourceColumn: priority_tier
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Posicao na fila de manutencao. Materializada no dbt para que todo
+	/// consumidor leia a MESMA ordem.
+	column priority_rank
+		dataType: int64
+		formatString: 0
+		lineageTag: c5f827ad-16b8-49de-205d-28c70396e4fb
+		summarizeBy: none
+		sourceColumn: priority_rank
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Proveniencia: sem isto uma previsao errada no painel nao e rastreavel
+	/// ate o modelo que a produziu.
+	column rul_model_name
+		dataType: string
+		lineageTag: d60938be-27c9-4aef-3160-39d814a705ac
+		summarizeBy: none
+		sourceColumn: rul_model_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column rul_model_version
+		dataType: string
+		lineageTag: e71a49cf-38da-4bf0-4271-4ae925b8160d
+		summarizeBy: none
+		sourceColumn: rul_model_version
+
+		annotation SummarizationSetBy = Automatic
+
+	column scored_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: f82b5ad0-49eb-4c01-5382-5bfa36c9271e
+		summarizeBy: none
+		sourceColumn: scored_at
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Saude do Ativo' = m
+		mode: import
+		source =
+				let
+				    Origem = PostgreSQL.Database(ServerHost, DatabaseName),
+				    Dados = Origem{[Schema="staging_marts",Item="mart_asset_health"]}[Data],
+				    Selecionadas = Table.SelectColumns(
+				        Dados,
+				        {
+				            "asset_id", "scored_at_cycle", "predicted_rul", "anomaly_alarm",
+				            "anomaly_alarm_cycle", "cycles_since_alarm", "fault_mode_cluster",
+				            "fault_mode_deviation", "risk_band", "priority_tier", "priority_rank",
+				            "rul_model_name", "rul_model_version", "scored_at"
+				        }
+				    )
+				in
+				    Selecionadas
+
+	annotation PBI_ResultType = Table

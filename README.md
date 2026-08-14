@@ -37,7 +37,7 @@ Detalhes de schema e regras de geração em [docs/data-dictionary/](docs/data-di
 
 ## Stack
 
-Python · PostgreSQL (Supabase) · dbt · Apache Airflow (Docker Compose) · Power BI
+Python · PostgreSQL (Supabase) · dbt · Apache Airflow (Docker Compose) · MLflow · FastAPI · Power BI (PBIP)
 
 ## Setup
 
@@ -76,5 +76,6 @@ sem precisar de nenhum secret.
 - [docs/phase3-ml.md](docs/phase3-ml.md) — Fase 3: features, protocolo de avaliação e limitações do modelo de RUL
 - [docs/phase3-anomaly.md](docs/phase3-anomaly.md) — Fase 3: detecção de anomalia e por que o tipo de falha só pode ser agrupado, não classificado
 - [docs/phase4-serving.md](docs/phase4-serving.md) — Fase 4: camada de inferência, matriz de risco e a fila de manutenção priorizada
+- [powerbi/](powerbi/) — projeto Power BI em formato PBIP (modelo semântico em TMDL, medidas DAX versionadas)
 - [docs/ml-results/](docs/ml-results/) — métricas do modelo, geradas pelo treino (não editadas à mão)
 - [docs/adr/](docs/adr/) — decisões de arquitetura (monorepo, SQLAlchemy Core, pin do dbt, pooler do Supabase, histórico sintético)

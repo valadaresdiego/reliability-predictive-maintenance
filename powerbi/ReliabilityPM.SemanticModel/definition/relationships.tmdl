@@ -1,0 +1,18 @@
+/// 'Confiabilidade por Ativo' e o lado UM em ambos os relacionamentos: ela
+/// tem a frota inteira (497 ativos, asset_id unico) e carrega os atributos de
+/// cadastro. E por ela que planta, tipo de equipamento e criticidade filtram
+/// as outras duas tabelas.
+///
+/// Direcao SIMPLES de proposito. Bidirecional resolveria alguns visuais sem
+/// esforco, mas abre caminho de filtro ambiguo assim que uma terceira tabela
+/// entrar -- e o sintoma e um total que muda de valor dependendo de qual
+/// visual esta selecionado, que e o pior tipo de bug em um painel: ninguem
+/// sabe qual numero esta certo.
+
+relationship 'Saude do Ativo'_'Confiabilidade por Ativo'
+	fromColumn: 'Saude do Ativo'.asset_id
+	toColumn: 'Confiabilidade por Ativo'.asset_id
+
+relationship 'Confiabilidade por Ativo'_'Confiabilidade Mensal'
+	fromColumn: 'Confiabilidade Mensal'.asset_id
+	toColumn: 'Confiabilidade por Ativo'.asset_id

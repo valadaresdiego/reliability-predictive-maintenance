@@ -43,3 +43,9 @@ airflow/dags/__pycache__/
 Thumbs.db
 .vscode/
 .idea/
+
+# Power BI: cache local e estado de sessao do Desktop. O projeto versionado e
+# o PBIP (TMDL + PBIR); estes sao artefatos de execucao da maquina.
+powerbi/**/.pbi/
+powerbi/**/cache.abf
+powerbi/**/*.pbix

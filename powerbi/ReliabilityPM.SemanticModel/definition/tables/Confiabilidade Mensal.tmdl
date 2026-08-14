@@ -1,0 +1,120 @@
+/// Serie mensal por ativo, de staging_marts.mart_reliability_monthly.
+/// Grao: asset_id x year_month. E o que da tendencia ao painel -- os outros
+/// dois marts sao fotografias do estado atual.
+///
+/// Aqui as colunas brutas (downtime_hours, days_in_month) ESTAO expostas, ao
+/// contrario do mart por ativo, e isso e proposital: com elas a
+/// disponibilidade pode ser recalculada corretamente em qualquer agregacao,
+/// que e a conta que o mart por ativo nao permite fazer.
+table 'Confiabilidade Mensal'
+	lineageTag: 5e76fe69-0122-43b4-3546-5768798a9bac
+
+	column asset_id
+		dataType: string
+		lineageTag: 6f870f7a-1233-44c5-4657-68798a9bacbd
+		summarizeBy: none
+		sourceColumn: asset_id
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Texto no formato AAAA-MM. Ordenavel alfabeticamente por construcao --
+	/// e o motivo de o dbt gravar zero-padded em vez de "2024-1".
+	column year_month
+		dataType: string
+		lineageTag: 7098208b-2344-45d6-5768-798a9bacbdce
+		summarizeBy: none
+		sourceColumn: year_month
+
+		annotation SummarizationSetBy = Automatic
+
+	column planned_volume
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 81a9319c-3455-46e7-6879-8a9bacbdcedf
+		summarizeBy: sum
+		sourceColumn: planned_volume
+
+		annotation SummarizationSetBy = Automatic
+
+	column produced_volume
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 92ba42ad-4566-47f8-798a-9bacbdcedfe0
+		summarizeBy: sum
+		sourceColumn: produced_volume
+
+		annotation SummarizationSetBy = Automatic
+
+	column lost_volume
+		dataType: double
+		formatString: #,0.0
+		lineageTag: a3cb53be-5677-4809-8a9b-acbdcedfe0f1
+		summarizeBy: sum
+		sourceColumn: lost_volume
+
+		annotation SummarizationSetBy = Automatic
+
+	column downtime_hours
+		dataType: double
+		formatString: #,0.0
+		lineageTag: b4dc64cf-6788-491a-9bac-bdcedfe0f102
+		summarizeBy: sum
+		sourceColumn: downtime_hours
+
+		annotation SummarizationSetBy = Automatic
+
+	column days_in_month
+		dataType: int64
+		formatString: 0
+		lineageTag: c5ed75d0-6899-4a2b-acbd-cedfe0f10213
+		summarizeBy: sum
+		sourceColumn: days_in_month
+
+		annotation SummarizationSetBy = Automatic
+
+	column n_failure_events_in_month
+		dataType: int64
+		formatString: 0
+		lineageTag: d6fe86e1-79aa-4b3c-bdce-dfe0f1021324
+		summarizeBy: sum
+		sourceColumn: n_failure_events_in_month
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_cost_in_month
+		dataType: double
+		formatString: \R$ #,0.00;(\R$ #,0.00);\R$ #,0.00
+		lineageTag: e70f97f2-8abb-4c4d-cedf-e0f102132435
+		summarizeBy: sum
+		sourceColumn: total_cost_in_month
+
+		annotation SummarizationSetBy = Automatic
+
+	/// OCULTA: razao nao aditiva. Use [Disponibilidade Mensal %], que
+	/// recalcula a partir de downtime_hours e days_in_month.
+	column availability_pct
+		isHidden
+		dataType: double
+		formatString: 0.00
+		lineageTag: f810a803-9bcc-4d5e-dfe0-f10213243546
+		summarizeBy: none
+		sourceColumn: availability_pct
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Confiabilidade Mensal' = m
+		mode: import
+		source =
+				let
+				    Origem = PostgreSQL.Database(ServerHost, DatabaseName),
+				    Dados = Origem{[Schema="staging_marts",Item="mart_reliability_monthly"]}[Data],
+				    // equipment_type/plant_code/criticality sao descartados: ja
+				    // vem de 'Confiabilidade por Ativo' pelo relacionamento, e
+				    // duplica-los criaria dois caminhos para o mesmo filtro.
+				    Selecionadas = Table.RemoveColumns(
+				        Dados, {"equipment_type", "plant_code", "criticality"}
+				    )
+				in
+				    Selecionadas
+
+	annotation PBI_ResultType = Table

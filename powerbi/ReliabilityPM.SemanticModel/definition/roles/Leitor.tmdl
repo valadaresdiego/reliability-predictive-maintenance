@@ -1,0 +1,12 @@
+/// Papel de leitura sem filtro de linha.
+///
+/// Existe vazio de proposito, como ponto de partida documentado: em um
+/// cenario real a seguranca por planta entraria aqui como filtro de linha em
+/// 'Confiabilidade por Ativo' (por exemplo
+/// `[plant_code] = LOOKUPVALUE(...USERPRINCIPALNAME()...)`), e o filtro se
+/// propagaria para as outras duas tabelas pelos relacionamentos.
+///
+/// Nao foi implementado porque nao ha tabela de usuarios neste projeto, e
+/// inventar uma daria a impressao de haver seguranca real onde nao ha.
+role Leitor
+	modelPermission: read
