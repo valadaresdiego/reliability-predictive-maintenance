@@ -21,10 +21,22 @@ x-airflow-common: &airflow-common
     SUPABASE_DB_PASSWORD: ${SUPABASE_DB_PASSWORD:-}
     SUPABASE_DB_NAME: ${SUPABASE_DB_NAME:-postgres}
     RANDOM_SEED: ${RANDOM_SEED:-42}
-    # Backend SQLite em volume montado, para que experimentos e modelos
-    # registrados sobrevivam ao `docker compose down`. Aponte para um servidor
-    # MLflow remoto se houver um.
-    MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI:-sqlite:////opt/airflow/mlflow/mlflow.db}
+    # Servidor de tracking, e nao um SQLite por ambiente.
+    #
+    # Antes cada ambiente tinha o seu: o host gravava em mlflow.db na raiz do
+    # repo e o container em /opt/airflow/mlflow/mlflow.db. Treinar em um e
+    # pontuar no outro nao funcionava -- e nem montar o arquivo resolveria,
+    # porque com store local os artefatos ficam registrados com CAMINHO
+    # ABSOLUTO da maquina que treinou (file:C:/projetos/.../mlruns/...), que
+    # nao existe do outro lado. O servidor com --serve-artifacts elimina isso:
+    # os artefatos passam a ser referenciados por URI logica e baixados atraves
+    # dele.
+    #
+    # Variavel PROPRIA e nao ${MLFLOW_TRACKING_URI} de proposito: o .env define
+    # essa como http://localhost:5000 para o host, e localhost dentro do
+    # container apontaria para o proprio container. Aqui o endereco tem que ser
+    # o nome do servico na rede do compose.
+    MLFLOW_TRACKING_URI: ${AIRFLOW_MLFLOW_TRACKING_URI:-http://mlflow:5000}
   volumes:
     - ./dags:/opt/airflow/dags
     - ./plugins:/opt/airflow/plugins
@@ -34,14 +46,42 @@ x-airflow-common: &airflow-common
     # montados a parte como ../reference_data.
     - ../dbt:/opt/airflow/dbt
     - ../data:/opt/airflow/data
-    # Persiste o tracking/registry do MLflow fora do container (Fase 3).
-    - ../mlflow:/opt/airflow/mlflow
   user: "${AIRFLOW_UID:-50000}:0"
   depends_on: &airflow-common-depends-on
     postgres:
       condition: service_healthy
+    mlflow:
+      condition: service_healthy
 
 services:
+  # Servidor de tracking/registry do MLflow, compartilhado entre o host, os
+  # containers do Airflow e a API de predicao. Ver o comentario longo em
+  # MLFLOW_TRACKING_URI acima para o motivo de existir.
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.1.0
+    command: >
+      mlflow server
+      --host 0.0.0.0
+      --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --serve-artifacts
+      --artifacts-destination /mlflow/artifacts
+    ports:
+      - "5000:5000"
+    volumes:
+      # Volume nomeado, e nao bind mount: isto e estado do servico, nao
+      # artefato do repositorio. Sobrevive a `docker compose down` (mas nao a
+      # `down -v`).
+      - mlflow-data:/mlflow
+    healthcheck:
+      # Via python porque a imagem do MLflow nao traz curl.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+    restart: always
+
   postgres:
     image: postgres:16
     environment:
@@ -102,3 +142,4 @@ services:
 
 volumes:
   postgres-db-volume:
+  mlflow-data:

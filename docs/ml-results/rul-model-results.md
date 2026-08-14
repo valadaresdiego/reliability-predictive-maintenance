@@ -74,8 +74,8 @@ ele nao da para dizer se um RMSE de 27 e bom.
 
 | | |
 |---|---|
-| Gerado em | 2026-08-14 18:43 UTC |
-| Commit | `bd1b830 (com alteracoes nao commitadas)` |
+| Gerado em | 2026-08-14 20:08 UTC |
+| Commit | `bfb91df (com alteracoes nao commitadas)` |
 | Linhas de treino | 61.249 |
 | Unidades de treino | 249 |
 | Unidades de teste | 248 |

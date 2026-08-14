@@ -1,4 +1,4 @@
-.PHONY: install lint format ingest-cmapss synth validate dbt-run dbt-test dbt-build dbt-freshness train-rul detect-anomalies cluster-fault-modes score-fleet mlflow-ui airflow-up airflow-down test
+.PHONY: install lint format ingest-cmapss synth validate dbt-run dbt-test dbt-build dbt-freshness train-rul detect-anomalies cluster-fault-modes score-fleet api mlflow-ui-local airflow-up airflow-down test
 
 install:
 	pip install -e ".[dev]"
@@ -43,7 +43,16 @@ cluster-fault-modes:
 score-fleet:
 	python -m engineering.ml.score
 
-mlflow-ui:
+# --reload so faz sentido em desenvolvimento; em producao o processo e
+# gerenciado por fora (container/systemd) e recarregar por mudanca de arquivo
+# seria um risco, nao uma conveniencia.
+api:
+	uvicorn engineering.api.main:app --reload --port 8000
+
+# A UI vem junto com o servidor de tracking do compose (http://localhost:5000).
+# Este alvo so serve para inspecionar um store SQLite local, quando se roda
+# sem o compose no ar.
+mlflow-ui-local:
 	mlflow ui --backend-store-uri sqlite:///mlflow.db
 
 airflow-up:

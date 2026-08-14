@@ -29,6 +29,14 @@ ml = [
     #   pip install torch --index-url https://download.pytorch.org/whl/cpu
     "torch>=2.2",
 ]
+# Fase 4. Separado de [ml] porque quem serve a API nao precisa de torch nem
+# catboost -- ela le o mart publicado e carrega o modelo promovido pelo MLflow,
+# que traz o proprio runtime de desserializacao.
+api = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "mlflow>=3.0",
+]
 dev = [
     "pytest>=8.0",
     "pytest-cov>=5.0",
@@ -44,6 +52,11 @@ dev = [
     "mlflow>=3.0",
     "catboost>=1.2",
     "torch>=2.2",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    # Cliente HTTP do TestClient do FastAPI. So de teste: a API nao faz
+    # chamada HTTP de saida.
+    "httpx>=0.27",
 ]
 
 [tool.setuptools.packages.find]

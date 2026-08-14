@@ -137,6 +137,76 @@ Cada linha carrega `rul_model_name`, `rul_model_version` e `scored_at`. Sem isso
 uma previsão errada no painel seria impossível de rastrear até o modelo que a
 produziu — e "o modelo errou" vira uma afirmação não verificável.
 
+## A API
+
+[`engineering/api/`](../engineering/api/) expõe o mart por HTTP. Ela tem **dois
+papéis com custos muito diferentes**, e a separação entre eles é a decisão de
+desenho que importa:
+
+| Papel | Endpoints | Custo |
+|---|---|---|
+| **Consulta** ao estado publicado | `GET /assets/{id}`, `GET /maintenance-queue`, `GET /fleet-summary` | Barato — lê o mart, não carrega modelo nenhum |
+| **Predição** sob demanda | `POST /predict` | Caro — carrega o modelo promovido do MLflow Registry |
+
+A consequência prática: **se o MLflow cair, só o `/predict` fica indisponível**
+(503). A fila de manutenção continua respondendo, porque ela lê uma tabela que
+já existe. Um dashboard não deveria ficar cego porque o registry de modelos
+piscou — e o teste que garante isso é o mais importante de
+[`test_api.py`](../tests/test_api.py).
+
+`GET /health` não toca banco nem MLflow, também de propósito: um health check
+que depende de serviço externo vira alarme falso quando esse serviço oscila.
+
+Outras duas escolhas que valem registro:
+
+- O modelo é carregado **uma vez por processo**, não por request. Buscar no
+  registry a cada chamada somaria uma ida à rede mais desserialização do
+  artefato em cada predição.
+- `limit` tem teto de 200 em `/maintenance-queue`. Sem teto, uma chamada
+  distraída puxaria a frota inteira — e há teste para isso.
+
+```bash
+pip install -e ".[api]"
+make api      # uvicorn em http://localhost:8000 (docs em /docs)
+```
+
+## Registry compartilhado: por que virou um servidor
+
+O MLflow começou a fase com um SQLite **por ambiente**: o host gravava em
+`mlflow.db` na raiz do repositório e o container do Airflow em
+`/opt/airflow/mlflow/mlflow.db`. Cada um funcionava sozinho, e a combinação não:
+treinar em um e pontuar no outro falhava, porque o registry do segundo estava
+vazio.
+
+E o problema era mais fundo que o arquivo não ser compartilhado. Com store
+local, o MLflow registra os artefatos com **caminho absoluto da máquina que
+treinou**:
+
+```
+file:C:/projetos/reliability-predictive-maintenance/mlruns/1/<run-id>/artifacts
+```
+
+Esse caminho não existe dentro de um container Linux. Montar o `.db` não
+resolveria — só moveria a falha do "modelo não encontrado" para o "artefato não
+encontrado".
+
+A correção é um **servidor de tracking** com `--serve-artifacts`
+([docker-compose.yaml](../airflow/docker-compose.yaml)): os artefatos passam a
+ser referenciados por URI lógica e baixados através do servidor, que é o único
+que conhece o caminho físico. Host, containers do Airflow e API passam a falar
+com o mesmo endereço.
+
+Uma sutileza de configuração que vale registrar, porque é fácil de errar: o
+host usa `http://localhost:5000` e o container usa `http://mlflow:5000` — o nome
+do serviço na rede do compose. Se o container herdasse o valor do host,
+`localhost` apontaria para ele mesmo. Por isso o compose lê uma variável
+própria (`AIRFLOW_MLFLOW_TRACKING_URI`) em vez de reaproveitar
+`MLFLOW_TRACKING_URI` do `.env`.
+
+O backend continua SQLite, e isso é deliberado: com um servidor na frente, ele é
+o **único escritor**, então a limitação de concorrência do SQLite não se aplica.
+Trocar por Postgres é mudar uma flag quando houver mais de um servidor.
+
 ## Como rodar
 
 ```bash
@@ -168,35 +238,7 @@ cada leitura nova. Juntá-los obrigaria a retreinar para atualizar o painel.
   atribuído não merece confiança. O mart expõe o número, mas **não** define um
   limiar de corte — isso depende de calibração com a operação.
 - **A matriz de risco não foi validada com nenhum time de manutenção.** As
-  células são uma proposta defensável, não uma regra acordada. É a primeira coisa
-  a revisar em um cenário real.
-- **Host e container têm registries de MLflow separados.** Não é bug, é o
-  desenho atual: o `docker-compose.yaml` define
-  `MLFLOW_TRACKING_URI=sqlite:////opt/airflow/mlflow/mlflow.db`, persistido no
-  host em `./mlflow/`, enquanto `train.DEFAULT_TRACKING_URI` aponta para
-  `mlflow.db` na raiz do repositório. Cada ambiente registra no seu.
-
-  A consequência prática: `score_fleet` só encontra um modelo dentro do
-  container se `train_rul_model` tiver rodado **lá**. Treinar no host e pontuar
-  no container não funciona — e não funcionaria nem montando o arquivo, porque
-  os artefatos ficam gravados com caminho absoluto da máquina que treinou
-  (`file:C:/projetos/.../mlruns/...`).
-
-  Isso **não** impede o DAG de funcionar: rodando `train_rul_model` dentro do
-  container, o `score_fleet` completo passa lá (verificado com `airflow dags
-  test` — as três tasks verdes e 21/21 no `dbt build`). O que não funciona é
-  cruzar os dois ambientes.
-
-  Para um cenário real com várias máquinas, a resposta é um **servidor de
-  tracking do MLflow** com artifact store compartilhado — que é exatamente o que
-  "modelos versionados" da Fase 4 pede, e o próximo passo desta fase. O
-  `score.py` já honra `MLFLOW_TRACKING_URI`, então é configuração, não código.
-  Enquanto isso, o erro diz qual store foi consultado e por que está vazio, em
-  vez de estourar um traceback de dentro do MLflow.
-
-  Detalhe que dá confiança no determinismo: treinado no host e no container de
-  forma independente, o pipeline promoveu o **mesmo modelo** (`gbt`) e pontuou a
-  frota com os **mesmos números** (248 ativos, 60 alarmes, 3 sem cluster).
-
-- **Ainda não há API nem dashboard.** O mart é a fundação dos dois; nenhum dos
-  dois existe.
+  células são uma proposta defensável, não uma regra acordada. É a primeira
+  coisa a revisar em um cenário real, e o formato de matriz foi escolhido
+  exatamente por ser discutível célula a célula.
+- **Ainda não há dashboard.** O mart e a API são a fundação dele.
