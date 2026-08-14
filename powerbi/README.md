@@ -136,14 +136,39 @@ laranja, médio → amarelo, baixo → verde) faz a leitura funcionar sem legend
 
 ## Validação
 
-O que **está** verificado: todos os JSON são válidos e a estrutura de pastas
-segue o formato PBIP documentado.
+O que **está** verificado: todos os JSON são válidos, e a estrutura segue os
+arquivos obrigatórios do formato PBIR conforme
+[a documentação da Microsoft](https://learn.microsoft.com/en-us/power-bi/developer/projects/projects-report)
+— `definition/version.json`, `definition/report.json`, `definition/pages/` com
+uma pasta por página e `page.json` dentro, além do `definition.pbir` com
+`version: "4.0"` (que é o que habilita PBIR em vez de PBIR-Legacy).
 
-O que **não está**: se o Power BI Desktop abre o projeto sem reclamar. Não
-tenho como executar uma GUI Windows. Se algo falhar ao abrir, o modelo
-semântico continua acessível sozinho — a pasta `ReliabilityPM.SemanticModel/`
-abre em Tabular Editor ou pela vista TMDL do próprio Desktop, independente do
-relatório.
+O que **não está**: se o Power BI Desktop abre sem reclamar. Não tenho como
+executar uma GUI Windows.
+
+### Se falhar ao abrir
+
+O Desktop reporta o arquivo ofensor na mensagem de erro — os erros de PBIR são
+"bloqueantes" justamente para dizer o que corrigir. Dois pontos conhecidos de
+incerteza:
+
+1. **`definition/version.json` → `version`.** O schema exige o formato
+   `major.minor.0` mas não fixa o valor; usei `4.0.0` por coerência com o
+   `version: "4.0"` do `definition.pbir`. Se reclamar, o valor correto sai de
+   um projeto novo gerado pelo próprio Desktop (veja abaixo).
+2. **Tema base** (`report.json` → `themeCollection.baseTheme.name`). Está
+   `CY24SU06`, o valor do exemplo oficial. Versões mais novas do Desktop podem
+   esperar outro.
+
+**Referência garantida, em 30 segundos:** no Desktop, *Arquivo → Novo*, depois
+*Salvar como* → tipo **Power BI project (.pbip)** em uma pasta temporária. Isso
+gera um PBIP mínimo e válido para a sua versão exata. Comparar o
+`definition/version.json` e o `report.json` dele com os daqui resolve qualquer
+divergência de schema de uma vez.
+
+Se o relatório continuar não abrindo, o **modelo semântico não depende dele**:
+a pasta `ReliabilityPM.SemanticModel/` abre sozinha no Tabular Editor ou pela
+vista TMDL do Desktop.
 
 ## Próximo passo natural
 

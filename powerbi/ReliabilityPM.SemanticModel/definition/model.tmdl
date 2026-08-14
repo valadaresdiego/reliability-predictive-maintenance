@@ -6,7 +6,7 @@ model Model
 		legacyRedirects
 		returnErrorValuesAsNull
 
-annotation PBI_ProTooling = ["DevMode"]
+	annotation PBI_ProTooling = ["DevMode"]
 
 ref table 'Saude do Ativo'
 ref table 'Confiabilidade por Ativo'
