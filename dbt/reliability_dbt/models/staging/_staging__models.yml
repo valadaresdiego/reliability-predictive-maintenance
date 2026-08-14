@@ -120,3 +120,17 @@ models:
               arguments:
                 to: ref('stg_maintenance_orders')
                 field: order_id
+
+  - name: stg_ml__asset_scores
+    description: >
+      Predicoes do pipeline de ML por ativo em operacao (RUL, alarme de
+      anomalia, modo de falha). Grao: asset_id.
+    columns:
+      - name: asset_id
+        tests: [not_null, unique]
+      - name: predicted_rul
+        tests:
+          - not_null
+      - name: anomaly_alarm
+        tests:
+          - not_null

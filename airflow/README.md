@@ -21,10 +21,15 @@ destino dos dados de negócio (`raw.*` e schemas do dbt).
 | `phase1_master` | Encadeia os três acima (via `TriggerDagRunOperator`, aguardando conclusão) — ponto de entrada único e idempotente para reproduzir o pipeline do zero. |
 | `train_rul_model` | Fase 3: treina os modelos de RUL sobre `mart_ml_features_cmapss`, registra no MLflow e falha se o melhor não superar o baseline. |
 | `health_analytics` | Fase 3: avalia os detectores de anomalia (falha se nenhum couber no orçamento de falso alarme) e agrupa as assinaturas de modo de falha. |
+| `score_fleet` | Fase 4: pontua a frota em operação, grava em `ml.asset_scores`, verifica que nenhum ativo ficou de fora e reconstrói `mart_asset_health`. |
 
 Rode `phase1_master` manualmente pela UI (ou `airflow dags trigger phase1_master` dentro do container).
-Os dois DAGs da Fase 3 consomem o mart de features publicado, então dependem de
+Os DAGs das Fases 3 e 4 consomem o mart de features publicado, então dependem de
 `run_dbt` já ter rodado — por isso não entram no encadeamento do `phase1_master`.
+A ordem completa é `run_dbt` → `train_rul_model` → `score_fleet`. Eles são
+separados por **cadência**, não por dependência técnica: treinar é caro e só faz
+sentido quando a camada de features muda; pontuar é barato e faz sentido a cada
+leitura nova de sensor.
 
 Nenhum dos dois grava em `docs/ml-results/`: `docs/` não é montado no container,
 e o arquivo iria para um caminho descartado dando a impressão de estar

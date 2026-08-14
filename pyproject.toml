@@ -66,7 +66,9 @@ extend-exclude = ["dbt/reliability_dbt/target", "airflow/logs"]
 select = ["E", "F", "I", "UP", "B", "C4"]
 
 [tool.ruff.lint.isort]
-# Sem isto o ruff trata "airflow" como first-party (existe um diretorio
-# airflow/ na raiz do repo) e separa "from airflow import DAG" dos demais
-# imports do proprio Airflow.
-known-third-party = ["airflow"]
+# Sem isto o ruff trata "airflow" e "mlflow" como first-party, porque existem
+# diretorios com esses nomes na raiz do repo -- airflow/ e versionado, mlflow/
+# e criado em runtime pelo proprio MLflow (gitignored). O sintoma e traicoeiro:
+# o lint quebra so na maquina de quem ja rodou um treino, e passa no CI, onde o
+# checkout limpo nao tem o diretorio.
+known-third-party = ["airflow", "mlflow"]

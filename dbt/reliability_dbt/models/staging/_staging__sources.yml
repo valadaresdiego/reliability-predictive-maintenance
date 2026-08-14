@@ -63,3 +63,27 @@ sources:
         columns:
           - name: cost_line_id
             tests: [not_null, unique]
+
+  # Saida do pipeline de ML, e nao uma landing zone de sistema de origem. Vive
+  # em schema proprio de proposito: chamar isto de "raw" seria mentir sobre a
+  # procedencia -- nao e dado bruto ingerido, e produto de um modelo treinado
+  # sobre marts que o proprio dbt construiu.
+  #
+  # A dependencia circular e apenas aparente: no grafo do dbt, ml.asset_scores
+  # e uma SOURCE, nao um modelo. O ciclo real (dbt -> treino -> scoring ->
+  # dbt) e resolvido pelo Airflow, que ordena os DAGs -- ver ADR 0007.
+  - name: ml
+    schema: ml
+    description: Predicoes publicadas pelo pipeline de ML (engineering/ml/score.py).
+    freshness:
+      warn_after: {count: 7, period: day}
+      error_after: {count: 30, period: day}
+    loaded_at_field: _ingested_at
+    tables:
+      - name: asset_scores
+        description: >
+          Estado de saude previsto por ativo em operacao: RUL, alarme de
+          anomalia e modo de falha atribuido. Grao: asset_id.
+        columns:
+          - name: asset_id
+            tests: [not_null, unique]

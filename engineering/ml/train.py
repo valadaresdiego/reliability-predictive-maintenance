@@ -34,6 +34,7 @@ from engineering.common.config import REPO_ROOT
 from engineering.common.logging_utils import get_logger
 from engineering.ml.dataset import build_dataset
 from engineering.ml.metrics import evaluate
+from engineering.ml.promotion import SEQUENCE, TABULAR, select_serving_model
 from engineering.ml.report import write_report
 from engineering.ml.sequences import build_sequence_dataset
 
@@ -48,9 +49,6 @@ DEFAULT_TRACKING_URI = f"sqlite:///{(REPO_ROOT / 'mlflow.db').as_posix()}"
 REGISTERED_MODEL_NAME = "cmapss_rul_regressor"
 N_SPLITS = 5
 RANDOM_STATE = 42
-
-TABULAR = "tabular"
-SEQUENCE = "sequence"
 
 
 def build_models() -> dict[str, dict]:
@@ -201,19 +199,20 @@ def train_and_evaluate(name: str, spec: dict, data, seq) -> dict:
 
 
 def select_best(results: list[dict]) -> dict:
-    """Escolhe o modelo a promover pelo SCORE do C-MAPSS, nao pelo RMSE.
+    """Modelo a promover, pela politica de engineering/ml/promotion.py.
 
-    O RMSE trata prever cedo demais e tarde demais como o mesmo erro. Em
-    manutencao preditiva eles nao custam a mesma coisa: prever tarde significa
-    a turbina falhar antes de a equipe chegar (parada nao programada, perda de
-    producao), enquanto prever cedo so antecipa uma intervencao ja planejada.
-    O score assimetrico existe justamente para codificar essa diferenca.
-
-    Isso importa na pratica: os dois criterios podem apontar modelos
-    diferentes, e nesse caso seguir o RMSE promoveria o modelo que erra mais
-    caro. O relatorio publica os dois rankings quando eles divergem.
+    A regra nao mora aqui de proposito: o relatorio publica qual modelo foi
+    promovido, e duas implementacoes da mesma decisao divergiriam em silencio
+    -- a documentacao anunciaria um modelo diferente do que esta servindo.
     """
-    return min(results, key=lambda r: r["metrics"]["test_cmapss_score"])
+    summary = pd.DataFrame(
+        [
+            {"model": r["name"], "family": r["family"], "test_cmapss_score": r["metrics"]["test_cmapss_score"]}
+            for r in results
+        ]
+    )
+    promoted = select_serving_model(summary)["model"]
+    return next(r for r in results if r["name"] == promoted)
 
 
 def _log_to_mlflow(result: dict, data, seq, register: bool = False) -> None:

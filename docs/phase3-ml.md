@@ -119,12 +119,32 @@ esse artefato os resultados existiriam só na máquina de quem treinou. O relat�
 carrega o commit e as dimensões do dataset junto, para que os números sejam
 auditáveis.
 
-**O modelo promovido é escolhido pelo score do C-MAPSS, não pelo RMSE.** Os dois
-critérios podem apontar modelos diferentes, e nesse caso seguir o RMSE promoveria
-o que erra mais caro: em manutenção preditiva, prever tarde significa parada não
-programada, enquanto prever cedo apenas antecipa uma intervenção já planejada.
-A lógica está em `select_best()`, e o relatório publica os dois rankings quando
-divergem.
+**A promoção acontece em dois passos, não só pelo score do C-MAPSS.**
+
+1. O score assimétrico do C-MAPSS ranqueia os modelos, não o RMSE. Os dois
+   critérios podem apontar modelos diferentes, e nesse caso seguir o RMSE
+   promoveria o que erra mais caro: em manutenção preditiva, prever tarde
+   significa parada não programada, enquanto prever cedo apenas antecipa uma
+   intervenção já planejada.
+2. Entre os modelos que ficam **dentro de 5% do melhor score**, promove-se o
+   de **menor custo de operação em inferência**. Modelos tabulares recebem uma
+   linha por vez — basta o último ciclo do ativo —, enquanto o LSTM exige uma
+   janela de 30 ciclos por unidade, o que obriga manter histórico recente
+   disponível no momento da predição e complica reprocessar um ativo isolado.
+
+Nos números atuais isso decide o resultado: o `lstm` tem o melhor score
+(5.554) e o `gbt` fica 1,1% atrás (5.614) — dentro da tolerância. O
+`catboost` (6.088) fica 9,6% atrás, fora dela. Por isso **o `gbt` é o modelo
+promovido**: o ganho marginal do LSTM não paga a complexidade de mantê-lo em
+produção.
+
+Isso é uma regra, não um hardcode do resultado atual: se um dia o modelo
+sequencial ganhar por margem larga — acima da tolerância —, ele volta a ser
+promovido automaticamente. A tolerância de 5% é o que codifica "ganho
+marginal não justifica complexidade operacional" de forma auditável, em vez
+de depender de julgamento manual a cada treino. A lógica está em
+`select_best()` (`engineering/ml/train.py` e `engineering/ml/promotion.py`),
+e o relatório publica os rankings de score e de custo quando divergem.
 
 ## Como rodar
 
@@ -146,10 +166,12 @@ MLflow com backend **SQLite**, não file store: o backend de arquivos entrou em
 modo de manutenção no MLflow 3.x e, mais importante, não suporta Model Registry
 — que é exatamente o que a Fase 4 precisa para versionar modelos.
 
-Cada execução registra parâmetros, métricas e o modelo serializado. O melhor
-modelo pelo RMSE de teste é promovido ao registry como `cmapss_rul_regressor`.
-O DAG falha se o melhor modelo não superar o baseline — guarda mínima para que
-uma regressão na camada de features não passe despercebida.
+Cada execução registra parâmetros, métricas e o modelo serializado. O modelo
+escolhido pela política de promoção — descrita em
+[Resultados e recomendação](#resultados-e-recomendação) — é promovido ao
+registry como `cmapss_rul_regressor`. O DAG falha se o melhor modelo não
+superar o baseline — guarda mínima para que uma regressão na camada de
+features não passe despercebida.
 
 ## Limitações
 
@@ -166,3 +188,46 @@ uma regressão na camada de features não passe despercebida.
 - Os ciclos históricos sintéticos não têm telemetria, então nunca poderão
   alimentar um modelo de degradação — é fiel ao cenário real (histórico de
   manutenção no SAP é bem mais antigo que a instrumentação IoT).
+- **O early stopping interno do `gbt` não agrupa por motor.** O
+  `HistGradientBoostingRegressor` do scikit-learn usa `validation_fraction=0.1`,
+  e isso é um `train_test_split` aleatório por linha — verificado no
+  código-fonte do sklearn. Ciclos consecutivos do mesmo motor caem dos dois
+  lados desse recorte interno, então a validação que decide quando parar de
+  treinar fica otimista e o modelo treina mais do que deveria.
+- **O early stopping do `catboost` nunca dispara.** Está configurado com
+  `early_stopping_rounds=80`, mas sem `eval_set` — verificado empiricamente
+  (`tree_count_` = 1500 de 1500, as iterações completas são treinadas). O
+  parâmetro é decorativo.
+
+  Os dois itens acima são defeitos de **desempenho**, não de **vazamento**:
+  afetam só *quando parar de treinar* dentro do fold, e a avaliação final
+  continua sendo feita em motores que o modelo nunca viu. Na prática, isso
+  provavelmente deixa `gbt` e `catboost` sobreajustados dentro do fold e
+  entregando menos do que poderiam — o número reportado é honesto, só não é o
+  melhor possível.
+- **A escolha do modelo promovido usa a métrica de teste.** Comparar os
+  modelos pelo score C-MAPSS de teste e promover o vencedor torna o número do
+  vencedor otimista por construção. O viés é pequeno — dos 5 modelos, os dois
+  primeiros diferem cerca de 1% (5.554 contra 5.614) —, mas é real. O correto
+  seria decidir pela validação cruzada e usar o teste só para reportar; é
+  também o que a literatura do C-MAPSS costuma fazer, o que explica a escolha
+  mas não a corrige.
+
+Apesar dos dois primeiros pontos, a evidência empírica não aponta sobreajuste
+sério. Comparando o erro na validação cruzada com o erro no teste — ambos
+contra o alvo com teto, portanto comparáveis:
+
+| Modelo | CV | Teste (capado) | Diferença |
+|---|---:|---:|---:|
+| `lstm` | 14,71 | 14,57 | −0,14 |
+| `catboost` | 15,86 | 17,11 | +1,25 |
+| `gbt` | 15,88 | 17,33 | +1,45 |
+| `ridge` | 19,42 | 21,42 | +2,00 |
+| `baseline_mean` | 40,66 | 45,57 | +4,91 |
+
+O argumento decisivo: o `baseline_mean` prevê sempre uma constante e é
+**matematicamente incapaz de sobreajustar** — e ainda assim tem a maior
+diferença entre CV e teste de toda a tabela. Isso mostra que a lacuna vem de o
+conjunto de teste ser uma amostra diferente e mais difícil que os folds de
+validação, não de sobreajuste. Todos os modelos que efetivamente aprendem têm
+lacuna menor que a de um modelo que não aprende nada.

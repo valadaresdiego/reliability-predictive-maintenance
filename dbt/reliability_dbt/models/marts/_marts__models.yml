@@ -262,3 +262,40 @@ models:
       - name: pct_of_asset_cost
         description: Participacao do elemento no custo total do ativo (0-100).
         data_type: double precision
+
+  - name: mart_asset_health
+    description: >
+      Estado de saude e prioridade de manutencao por ativo EM OPERACAO (split
+      `test` do C-MAPSS). Cruza o risco previsto pela Fase 3 (RUL, alarme de
+      anomalia, modo de falha) com a consequencia calculada pela Fase 2
+      (criticidade, MTBF, custo, producao perdida) e devolve uma fila de
+      trabalho ordenada. Grao: asset_id.
+
+      Os ativos do split `train` nao aparecem: rodaram ate a falha, sao
+      historico e nao frota. Ver o comentario no topo do modelo.
+    columns:
+      - name: asset_id
+        tests: [not_null, unique]
+      - name: predicted_rul
+        tests:
+          - not_null
+      - name: risk_band
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['critico', 'alto', 'medio', 'baixo', 'sem_previsao']
+      - name: priority_tier
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['P1', 'P2', 'P3', 'P4']
+      - name: priority_rank
+        tests: [not_null, unique]
+      - name: criticality
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['high', 'medium', 'low']
+      - name: rul_model_version
+        tests:
+          - not_null

@@ -13,3 +13,4 @@ foi escrita.
 | [0004](0004-supabase-session-pooler.md) | Pooler do Supabase em modo session | Aceita |
 | [0005](0005-synthetic-failure-history.md) | Histórico multi-falha sintético separado da telemetria | Aceita |
 | [0006](0006-rul-capping.md) | Teto do RUL em 125 ciclos | Aceita |
+| [0007](0007-ml-writeback-schema.md) | Predições de ML voltam ao warehouse em schema próprio (`ml`) | Aceita |

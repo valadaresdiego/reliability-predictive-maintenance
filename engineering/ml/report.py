@@ -17,6 +17,7 @@ import pandas as pd
 
 from engineering.common.config import REPO_ROOT
 from engineering.common.logging_utils import get_logger
+from engineering.ml.promotion import promotion_rationale, select_serving_model
 from engineering.ml.reporting import RESULTS_DIR, generated_at, git_revision, markdown_table
 from engineering.ml.reporting import ptbr as _ptbr
 
@@ -35,6 +36,55 @@ _COLUMN_LABELS = {
     "test_cmapss_score": "Score C-MAPSS",
 }
 _TEXT_COLUMNS = {"model", "family"}
+
+
+def _promotion_section(summary: pd.DataFrame) -> str:
+    """Explica a promocao, incluindo quando ela NAO e o melhor numero absoluto.
+
+    Escrito a partir de promotion.promotion_rationale() em vez de reimplementar
+    a regra: se as duas logicas divergissem, o relatorio anunciaria um modelo
+    diferente do que esta realmente registrado.
+    """
+    r = promotion_rationale(summary)
+    promoted, best = r["promoted"], r["best_by_score"]
+
+    lines = [
+        "### Modelo promovido",
+        "",
+        f"**`{promoted['model']}`**, registrado no MLflow Model Registry como "
+        f"`cmapss_rul_regressor`.",
+        "",
+    ]
+
+    if not r["traded_complexity"]:
+        return "\n".join(
+            lines
+            + [
+                "Aqui o melhor score tambem e o mais barato de operar, entao a politica de promocao",
+                "nao precisou arbitrar nada.",
+            ]
+        )
+
+    return "\n".join(
+        lines
+        + [
+            f"Note que o melhor score e do `{best['model']}` ({_ptbr(best['test_cmapss_score'], 0)} contra "
+            f"{_ptbr(promoted['test_cmapss_score'], 0)}), e mesmo assim nao e ele o promovido. A diferenca e de "
+            f"{_ptbr(r['gap_to_best'] * 100, 1)}%, dentro da tolerancia de "
+            f"{_ptbr(r['tolerance'] * 100, 0)}% -- os dois sao equivalentes na pratica, e entre equivalentes",
+            "ganha o mais barato de operar.",
+            "",
+            f"O que separa os dois nao e tempo de treino, e o **formato da entrada**. O `{promoted['model']}` "
+            f"({promoted['family']}) recebe uma linha por ativo: basta o ultimo ciclo lido. O "
+            f"`{best['model']}` ({best['family']}) precisa de uma janela de ciclos por unidade, o que obriga a",
+            "manter historico recente disponivel no momento da predicao e faz reprocessar um ativo isolado",
+            "deixar de ser trivial.",
+            "",
+            "Isso e uma regra, nao uma escolha manual: se o modelo sequencial passar a ganhar por margem",
+            "acima da tolerancia, ele volta a ser promovido automaticamente. Ver "
+            "[promotion.py](../../engineering/ml/promotion.py).",
+        ]
+    )
 
 
 def _comparison_section(summary: pd.DataFrame) -> str:
@@ -65,19 +115,18 @@ def _comparison_section(summary: pd.DataFrame) -> str:
             "tarde significa a turbina falhar antes de a equipe chegar (parada nao programada,",
             "perda de producao) enquanto prever cedo so antecipa uma intervencao ja planejada.",
             "",
-            f"**Recomendacao para manutencao preditiva: `{by_score['model']}`** -- e o criterio alinhado",
-            "com o custo real da operacao. E o mesmo que `select_best()` usa para promover o modelo",
-            "no MLflow Model Registry.",
+            f"Entre os dois, o criterio alinhado com o custo real da operacao aponta `{by_score['model']}`.",
             "",
             f"Se o objetivo fosse publicar um numero comparavel com a literatura, `{by_rmse['model']}`",
             "seria o escolhido: RMSE e a metrica que os trabalhos do C-MAPSS reportam.",
         ]
     else:
         lines += [
-            f"Os dois criterios concordam em `{by_score['model']}`, o que simplifica a decisao:",
-            "ele tem tanto o menor erro medio quanto o menor custo assimetrico. E o promovido",
-            "no MLflow Model Registry.",
+            f"Os dois criterios concordam em `{by_score['model']}`: ele tem tanto o menor erro medio",
+            "quanto o menor custo assimetrico.",
         ]
+
+    lines += ["", _promotion_section(summary)]
 
     if not baseline.empty and not learned.empty:
         b = baseline.iloc[0]
@@ -112,19 +161,19 @@ def _comparison_section(summary: pd.DataFrame) -> str:
                 "treinam em segundos e recebem uma linha por vez -- basta o ultimo ciclo do ativo.",
                 "O LSTM leva minutos por fold em CPU e exige uma janela de 30 ciclos por unidade na",
                 "inferencia, o que obriga a manter historico recente disponivel no momento da predicao",
-                "e complica reprocessar um ativo isolado. Se a diferenca de metrica for pequena, o",
-                "custo de operar o sequencial pode nao se pagar.",
+                "e complica reprocessar um ativo isolado. E esse custo, e nao a metrica sozinha, que a",
+                "politica de promocao arbitra abaixo.",
             ]
 
     return "\n".join(lines)
 
 
 def build_report(summary: pd.DataFrame, ctx: dict) -> str:
-    # Mesmo criterio de train.select_best(): score do C-MAPSS, nao RMSE. A
-    # tabela continua ordenada por RMSE, entao o promovido nem sempre e a
-    # primeira linha -- e justamente essa divergencia que a secao de
-    # recomendacao explica.
-    best = summary.sort_values("test_cmapss_score").iloc[0]["model"]
+    # Mesma funcao que train.select_best() chama, e nao uma reimplementacao da
+    # regra. A tabela continua ordenada por RMSE, entao o promovido quase nunca
+    # e a primeira linha -- e justamente essa divergencia que a secao de
+    # recomendacao existe para explicar.
+    best = select_serving_model(summary)["model"]
     return f"""# Resultados — modelo de RUL (C-MAPSS FD004)
 
 <!-- ARQUIVO GERADO por engineering/ml/report.py. Nao editar a mao: rode
@@ -134,7 +183,7 @@ def build_report(summary: pd.DataFrame, ctx: dict) -> str:
 {markdown_table(summary, _COLUMN_LABELS, _TEXT_COLUMNS)}
 
 **Promovido no MLflow Model Registry como `cmapss_rul_regressor`:** `{best}`
-(escolhido pelo score do C-MAPSS -- ver a recomendacao abaixo).
+(score do C-MAPSS ordena, custo de inferencia desempata -- ver "Modelo promovido" abaixo).
 
 {_comparison_section(summary)}
 
