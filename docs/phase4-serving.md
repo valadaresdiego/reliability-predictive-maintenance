@@ -182,12 +182,21 @@ cada leitura nova. Juntá-los obrigaria a retreinar para atualizar o painel.
   os artefatos ficam gravados com caminho absoluto da máquina que treinou
   (`file:C:/projetos/.../mlruns/...`).
 
-  Para um ambiente real, a resposta é um **servidor de tracking do MLflow** com
-  artifact store compartilhado — que é exatamente o que "modelos versionados" da
-  Fase 4 pede, e o próximo passo desta fase. O `score.py` já honra
-  `MLFLOW_TRACKING_URI`, então é configuração, não código. Enquanto isso, o erro
-  diz qual store foi consultado e por que está vazio, em vez de estourar um
-  traceback de dentro do MLflow.
+  Isso **não** impede o DAG de funcionar: rodando `train_rul_model` dentro do
+  container, o `score_fleet` completo passa lá (verificado com `airflow dags
+  test` — as três tasks verdes e 21/21 no `dbt build`). O que não funciona é
+  cruzar os dois ambientes.
+
+  Para um cenário real com várias máquinas, a resposta é um **servidor de
+  tracking do MLflow** com artifact store compartilhado — que é exatamente o que
+  "modelos versionados" da Fase 4 pede, e o próximo passo desta fase. O
+  `score.py` já honra `MLFLOW_TRACKING_URI`, então é configuração, não código.
+  Enquanto isso, o erro diz qual store foi consultado e por que está vazio, em
+  vez de estourar um traceback de dentro do MLflow.
+
+  Detalhe que dá confiança no determinismo: treinado no host e no container de
+  forma independente, o pipeline promoveu o **mesmo modelo** (`gbt`) e pontuou a
+  frota com os **mesmos números** (248 ativos, 60 alarmes, 3 sem cluster).
 
 - **Ainda não há API nem dashboard.** O mart é a fundação dos dois; nenhum dos
   dois existe.
