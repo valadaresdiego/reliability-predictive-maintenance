@@ -167,18 +167,26 @@ Também foram simplificados, por precaução e por serem cosméticos: formatos d
 moeda com escape (`\R$ #,0.00`) e o formato de booleano com aspas duplicadas.
 A formatação de moeda pode ser definida no Desktop depois.
 
+**Sobre `definition/version.json`:** o valor é `2.0.0`, confirmado contra um
+projeto gerado pelo Power BI Desktop (julho/2026). Não é o mesmo número do
+`version: "4.0"` do `definition.pbir` — são versionamentos independentes, e
+supor que coincidiam custou uma tentativa. Os dois convivem assim:
+
+| Arquivo | Campo | Valor | O que versiona |
+|---|---|---|---|
+| `definition.pbir` | `version` | `4.0` | formato do projeto (4.0+ habilita PBIR) |
+| `definition/version.json` | `version` | `2.0.0` | schema da definição do relatório |
+
 ### Se ainda falhar
 
 O Desktop reporta arquivo e linha na mensagem — os erros são "bloqueantes"
-justamente para isso. Um ponto de incerteza permanece: **`version.json` →
-`version`**. O schema exige `major.minor.0` mas não fixa o valor; está `4.0.0`
-por coerência com o `version: "4.0"` do `definition.pbir`.
+justamente para isso.
 
 **Referência garantida, em 30 segundos:** no Desktop, *Arquivo → Novo*, depois
 *Salvar como* → tipo **Power BI project (.pbip)** em uma pasta temporária. Isso
 gera um PBIP mínimo e válido **para a sua versão exata**, e comparar os arquivos
-dele com os daqui resolve qualquer divergência de schema de uma vez — em vez de
-uma correção por tentativa.
+dele com os daqui resolve divergências de schema de uma vez — em vez de uma
+correção por tentativa. Foi assim que o `2.0.0` acima foi confirmado.
 
 Se o relatório continuar não abrindo, o **modelo semântico não depende dele**:
 a pasta `ReliabilityPM.SemanticModel/` abre sozinha no Tabular Editor ou pela
