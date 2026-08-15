@@ -41,7 +41,6 @@ table 'Saude do Ativo'
 
 	column anomaly_alarm
 		dataType: boolean
-		formatString: """TRUE"";""TRUE"";""FALSE"""
 		lineageTag: 5e81b036-af41-42c7-b9e6-b1509c2f7d84
 		summarizeBy: none
 		sourceColumn: anomaly_alarm

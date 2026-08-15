@@ -83,7 +83,7 @@ table 'Confiabilidade Mensal'
 
 	column total_cost_in_month
 		dataType: double
-		formatString: \R$ #,0.00;(\R$ #,0.00);\R$ #,0.00
+		formatString: #,0.00
 		lineageTag: e70f97f2-8abb-4c4d-cedf-e0f102132435
 		summarizeBy: sum
 		sourceColumn: total_cost_in_month

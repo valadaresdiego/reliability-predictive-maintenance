@@ -139,11 +139,11 @@ table Medidas
 		lineageTag: e70f9ff2-8abc-4c4d-cedf-e0f102132435
 
 	measure 'Custo Total' = SUM('Confiabilidade por Ativo'[total_cost])
-		formatString: \R$ #,0.00;(\R$ #,0.00);\R$ #,0.00
+		formatString: #,0.00
 		lineageTag: f810af03-9bcd-4d5e-dfe0-f10213243546
 
 	measure 'Custo Corretivo' = SUM('Confiabilidade por Ativo'[total_cost_corrective])
-		formatString: \R$ #,0.00;(\R$ #,0.00);\R$ #,0.00
+		formatString: #,0.00
 		lineageTag: 0921bf14-acde-4e6f-e0f1-021324354657
 
 	/// A metrica que a Fase 3 existe para derrubar: quanto do gasto vai para
@@ -166,7 +166,7 @@ table Medidas
 			    SUM('Confiabilidade por Ativo'[total_cost_corrective]),
 			    SUM('Confiabilidade por Ativo'[total_downtime_hours_corrective])
 			)
-		formatString: \R$ #,0.00;(\R$ #,0.00);\R$ #,0.00
+		formatString: #,0.00
 		lineageTag: 3c54ef47-df01-4192-1324-35465768798a
 
 	/// Custo historico concentrado nos ativos que a fila manda atender agora.
@@ -176,7 +176,7 @@ table Medidas
 			    [Custo Total],
 			    'Saude do Ativo'[priority_tier] = "P1"
 			)
-		formatString: \R$ #,0.00;(\R$ #,0.00);\R$ #,0.00
+		formatString: #,0.00
 		lineageTag: 4d65ff58-e012-42a3-2435-465768798a9b
 
 	partition Medidas = calculated

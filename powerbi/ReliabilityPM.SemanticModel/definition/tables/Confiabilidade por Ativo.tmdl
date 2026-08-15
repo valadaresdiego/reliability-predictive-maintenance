@@ -95,7 +95,7 @@ table 'Confiabilidade por Ativo'
 
 	column total_cost
 		dataType: double
-		formatString: \R$ #,0.00;(\R$ #,0.00);\R$ #,0.00
+		formatString: #,0.00
 		lineageTag: a3cb435e-5667-4819-2a3b-4c5d6e7f8091
 		summarizeBy: sum
 		sourceColumn: total_cost
@@ -104,7 +104,7 @@ table 'Confiabilidade por Ativo'
 
 	column total_cost_corrective
 		dataType: double
-		formatString: \R$ #,0.00;(\R$ #,0.00);\R$ #,0.00
+		formatString: #,0.00
 		lineageTag: b4dc546f-6778-491a-3b4c-5d6e7f809102
 		summarizeBy: sum
 		sourceColumn: total_cost_corrective
@@ -113,7 +113,7 @@ table 'Confiabilidade por Ativo'
 
 	column total_cost_preventive
 		dataType: double
-		formatString: \R$ #,0.00;(\R$ #,0.00);\R$ #,0.00
+		formatString: #,0.00
 		lineageTag: c5ed6570-7889-4a2b-4c5d-6e7f80910213
 		summarizeBy: sum
 		sourceColumn: total_cost_preventive
@@ -122,7 +122,7 @@ table 'Confiabilidade por Ativo'
 
 	column total_cost_predictive
 		dataType: double
-		formatString: \R$ #,0.00;(\R$ #,0.00);\R$ #,0.00
+		formatString: #,0.00
 		lineageTag: d6fe7681-899a-4b3c-5d6e-7f8091021324
 		summarizeBy: sum
 		sourceColumn: total_cost_predictive
@@ -196,7 +196,7 @@ table 'Confiabilidade por Ativo'
 	column cost_per_downtime_hour
 		isHidden
 		dataType: double
-		formatString: \R$ #,0.00;(\R$ #,0.00);\R$ #,0.00
+		formatString: #,0.00
 		lineageTag: 4d65ed58-f011-42a3-2435-465768798a9b
 		summarizeBy: none
 		sourceColumn: cost_per_downtime_hour

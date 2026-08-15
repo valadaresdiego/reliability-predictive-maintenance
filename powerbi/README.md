@@ -146,25 +146,39 @@ uma pasta por página e `page.json` dentro, além do `definition.pbir` com
 O que **não está**: se o Power BI Desktop abre sem reclamar. Não tenho como
 executar uma GUI Windows.
 
-### Se falhar ao abrir
+### Armadilhas já encontradas (e corrigidas)
 
-O Desktop reporta o arquivo ofensor na mensagem de erro — os erros de PBIR são
-"bloqueantes" justamente para dizer o que corrigir. Dois pontos conhecidos de
-incerteza:
+Escrever PBIP à mão sem poder testar rendeu estes tropeços — registrados porque
+são exatamente o que a documentação não deixa óbvio:
 
-1. **`definition/version.json` → `version`.** O schema exige o formato
-   `major.minor.0` mas não fixa o valor; usei `4.0.0` por coerência com o
-   `version: "4.0"` do `definition.pbir`. Se reclamar, o valor correto sai de
-   um projeto novo gerado pelo próprio Desktop (veja abaixo).
-2. **Tema base** (`report.json` → `themeCollection.baseTheme.name`). Está
-   `CY24SU06`, o valor do exemplo oficial. Versões mais novas do Desktop podem
-   esperar outro.
+| Erro do Desktop | Causa | Correção |
+|---|---|---|
+| `Cannot find file 'version.json'` | `definition/version.json` é **obrigatório** no PBIR e faltava | criado |
+| `InvalidName ... single-quote character in name must be escaped!` | nomes de relacionamento continham aspas simples (`'Tabela A'_'Tabela B'`) | nomes sem aspas nem espaços (`TabelaA_TabelaB`) |
+
+**Nomes de objeto em TMDL:** tabelas, colunas e medidas aceitam nome com espaço
+desde que **envolvido** em aspas simples (`table 'Saude do Ativo'`). Mas aspas
+*dentro* do nome quebram o parser — e é o que acontece se você compõe um nome de
+relacionamento a partir de dois nomes já entre aspas. O Desktop usa GUID ali
+justamente para não ter esse problema; nomes legíveis só valem por serem
+versionados.
+
+Também foram simplificados, por precaução e por serem cosméticos: formatos de
+moeda com escape (`\R$ #,0.00`) e o formato de booleano com aspas duplicadas.
+A formatação de moeda pode ser definida no Desktop depois.
+
+### Se ainda falhar
+
+O Desktop reporta arquivo e linha na mensagem — os erros são "bloqueantes"
+justamente para isso. Um ponto de incerteza permanece: **`version.json` →
+`version`**. O schema exige `major.minor.0` mas não fixa o valor; está `4.0.0`
+por coerência com o `version: "4.0"` do `definition.pbir`.
 
 **Referência garantida, em 30 segundos:** no Desktop, *Arquivo → Novo*, depois
 *Salvar como* → tipo **Power BI project (.pbip)** em uma pasta temporária. Isso
-gera um PBIP mínimo e válido para a sua versão exata. Comparar o
-`definition/version.json` e o `report.json` dele com os daqui resolve qualquer
-divergência de schema de uma vez.
+gera um PBIP mínimo e válido **para a sua versão exata**, e comparar os arquivos
+dele com os daqui resolve qualquer divergência de schema de uma vez — em vez de
+uma correção por tentativa.
 
 Se o relatório continuar não abrindo, o **modelo semântico não depende dele**:
 a pasta `ReliabilityPM.SemanticModel/` abre sozinha no Tabular Editor ou pela
