@@ -1,6 +1,3 @@
-// Host do Postgres (Supabase). Parametro para que trocar de ambiente nao
-// exija editar a consulta de cada tabela -- e para que a connection string
-// real nunca precise ser commitada.
 expression ServerHost = "SEU-HOST.supabase.com" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
 	lineageTag: 8c2d1e05-4a7b-4f13-9d62-1e5a7c3b9f10
 
@@ -8,9 +5,6 @@ expression ServerHost = "SEU-HOST.supabase.com" meta [IsParameterQuery=true, Typ
 
 	annotation PBI_ResultType = Text
 
-// Nome do banco. No Supabase e sempre "postgres" -- o project-ref vai no
-// USUARIO, nao no nome do banco (a mesma pegadinha documentada em
-// .env.example).
 expression DatabaseName = "postgres" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
 	lineageTag: 3b9e6d21-7c04-4a58-8e13-6f2a1d4c7b25
 

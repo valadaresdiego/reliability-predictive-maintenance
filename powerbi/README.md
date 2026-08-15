@@ -136,25 +136,50 @@ laranja, médio → amarelo, baixo → verde) faz a leitura funcionar sem legend
 
 ## Validação
 
-O que **está** verificado: todos os JSON são válidos, e a estrutura segue os
-arquivos obrigatórios do formato PBIR conforme
-[a documentação da Microsoft](https://learn.microsoft.com/en-us/power-bi/developer/projects/projects-report)
-— `definition/version.json`, `definition/report.json`, `definition/pages/` com
-uma pasta por página e `page.json` dentro, além do `definition.pbir` com
-`version: "4.0"` (que é o que habilita PBIR em vez de PBIR-Legacy).
+```powershell
+powershell -ExecutionPolicy Bypass -File powerbi\validate-model.ps1
+```
 
-O que **não está**: se o Power BI Desktop abre sem reclamar. Não tenho como
-executar uma GUI Windows.
+```
+OK: modelo semantico valido
+  compatibilityLevel : 1606
+  tabelas            : 4
+  relacionamentos    : 2
+  expressoes (params): 2
+  papeis             : 1
+  medidas            : 19
+```
+
+O script carrega o **mesmo parser que o Power BI Desktop usa** — `TmdlSerializer`,
+do pacote oficial AMO/TOM da Microsoft, baixado do nuget.org e mantido em cache
+no `TEMP` (nada é commitado). Ele desserializa a pasta `definition/` inteira e
+falha exatamente onde o Desktop falharia.
+
+Isso importa mais do que parece: escrever TMDL à mão **sem poder testar** custou
+quatro rodadas de "abre o Desktop → lê a caixa de erro → corrige uma coisa".
+Com o parser rodando localmente, o ciclo passou a ser de segundos, e a última
+causa foi encontrada por bisseção automática em vez de tentativa e erro.
+
+| Camada | Verificação | Estado |
+|---|---|---|
+| Modelo semântico (TMDL) | `TmdlSerializer` oficial | **verde** |
+| Relatório (PBIR) | JSON válido + arquivos obrigatórios do formato | estrutural |
+| DAX das medidas | — | exige servidor Analysis Services |
+
+O DAX é a lacuna honesta: validar sintaxe de medida precisa de uma instância do
+Analysis Services, não só do parser de metadados. As medidas são simples
+(`DIVIDE`, `CALCULATE`, `SUM`), mas "simples" não é "verificado".
 
 ### Armadilhas já encontradas (e corrigidas)
 
-Escrever PBIP à mão sem poder testar rendeu estes tropeços — registrados porque
-são exatamente o que a documentação não deixa óbvio:
+Registradas porque são exatamente o que a documentação não deixa óbvio:
 
 | Erro do Desktop | Causa | Correção |
 |---|---|---|
 | `Cannot find file 'version.json'` | `definition/version.json` é **obrigatório** no PBIR e faltava | criado |
 | `InvalidName ... single-quote character in name must be escaped!` | nomes de relacionamento continham aspas simples (`'Tabela A'_'Tabela B'`) | nomes sem aspas nem espaços (`TabelaA_TabelaB`) |
+| `InvalidLineType ... Unexpected line type: Other!` | comentário `//` como linha de TMDL | só `///` (descrição) — ver abaixo |
+| `configuração inválida em todos os modos potenciais` | `valueFilterBehavior` exige `compatibilityLevel >= 1606`; o arquivo trazia 1567 | 1606 |
 
 **Nomes de objeto em TMDL:** tabelas, colunas e medidas aceitam nome com espaço
 desde que **envolvido** em aspas simples (`table 'Saude do Ativo'`). Mas aspas
@@ -162,6 +187,19 @@ desde que **envolvido** em aspas simples (`table 'Saude do Ativo'`). Mas aspas
 relacionamento a partir de dois nomes já entre aspas. O Desktop usa GUID ali
 justamente para não ter esse problema; nomes legíveis só valem por serem
 versionados.
+
+**Comentários em TMDL:** existe `///`, que **não é comentário** — é a
+`description` do objeto que vem logo abaixo, e é o que aparece na interface do
+Desktop. Comentário solto com `//` não sobrevive ao parser fora de um bloco M.
+Por isso todo o racional de modelagem vive neste README, e o que precisa ser
+lido *dentro* do Desktop virou `///` na tabela, coluna ou medida
+correspondente. As únicas `//` que restam no projeto estão dentro de partições
+`= m`, onde são comentário da linguagem M, não do TMDL.
+
+**Sobre o `compatibilityLevel`:** vale a bisseção da tabela acima. `1606` é o
+mínimo que aceita `valueFilterBehavior: independent`; abaixo disso o erro não
+menciona a propriedade culpada em momento algum — fala em "modos potenciais",
+que não tem relação óbvia com a causa.
 
 Também foram simplificados, por precaução e por serem cosméticos: formatos de
 moeda com escape (`\R$ #,0.00`) e o formato de booleano com aspas duplicadas.
@@ -179,8 +217,10 @@ supor que coincidiam custou uma tentativa. Os dois convivem assim:
 
 ### Se ainda falhar
 
-O Desktop reporta arquivo e linha na mensagem — os erros são "bloqueantes"
-justamente para isso.
+Rode `validate-model.ps1` primeiro: se ele passar, o problema está no
+relatório (PBIR/JSON), não no modelo — o que já corta o espaço de busca pela
+metade. O Desktop reporta arquivo e linha na mensagem; os erros são
+"bloqueantes" justamente para isso.
 
 **Referência garantida, em 30 segundos:** no Desktop, *Arquivo → Novo*, depois
 *Salvar como* → tipo **Power BI project (.pbip)** em uma pasta temporária. Isso

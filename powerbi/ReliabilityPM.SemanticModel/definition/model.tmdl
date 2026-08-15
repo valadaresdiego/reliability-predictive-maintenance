@@ -7,12 +7,6 @@ model Model
 		legacyRedirects
 		returnErrorValuesAsNull
 
-// Data/hora automatica DESLIGADA (o Desktop grava 1 por padrao).
-//
-// Com ela ligada o Power BI cria uma tabela de datas oculta para CADA coluna
-// de data do modelo -- aqui, `scored_at`. Isso incha o modelo e oferece uma
-// hierarquia de datas que nao serve para nada: a serie temporal deste projeto
-// e mensal e vem de 'Confiabilidade Mensal', pela coluna year_month.
 annotation __PBI_TimeIntelligenceEnabled = 0
 
 annotation PBI_ProTooling = ["DevMode"]
