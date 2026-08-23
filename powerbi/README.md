@@ -1,6 +1,17 @@
 # Power BI — projeto PBIP versionado
 
-Camada de visualização da Fase 4, escrita como **código**, não como binário.
+Entrega de **BI corporativo** da Fase 4, escrita como **código**, não como
+binário.
+
+> **Não é a camada principal de visualização.** O painel de trabalho é o
+> Streamlit em [`engineering/dashboard/`](../engineering/dashboard/), que roda
+> sob teste automatizado — inclusive "as páginas abrem sem erro?", pergunta que
+> aqui só se responde abrindo o Desktop na mão.
+>
+> Este projeto continua no repositório porque Power BI é o que a área de
+> manutenção de óleo & gás efetivamente usa, e porque um PBIP versionado
+> demonstra algo que o Streamlit não demonstra: modelo semântico, medidas DAX e
+> segurança de linha tratados como código revisável.
 
 ## Por que PBIP e não `.pbix`
 
