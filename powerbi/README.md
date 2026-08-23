@@ -20,7 +20,8 @@ O formato **PBIP** é texto:
 
 | Parte | Estado |
 |---|---|
-| Modelo semântico (TMDL) | **Completo** — 3 tabelas, 2 relacionamentos, 19 medidas DAX documentadas |
+| Modelo semântico (TMDL) | **Completo e validado** — 3 tabelas, 2 relacionamentos, 19 medidas DAX documentadas |
+| Conexão ao Supabase | **Verificada** — abre e carrega no Desktop |
 | Relatório (PBIR) | **Uma página em branco**, deliberadamente |
 
 **Por que o relatório está vazio, sendo honesto:** não tenho como abrir o Power
@@ -45,6 +46,42 @@ lógica já está nas medidas.
 5. Credenciais: usuário e senha do Postgres. **Nada disso é commitado** — os
    parâmetros trazem apenas placeholders, e as credenciais ficam no cofre local
    do Desktop.
+
+### Duas armadilhas de conexão com o Supabase
+
+**O usuário não é `postgres`.** Se o host é o *pooler*
+(`aws-0-<regiao>.pooler.supabase.com`), o usuário é `postgres.<project-ref>` —
+o mesmo valor de `SUPABASE_DB_USER` no `.env`. Com o host da conexão direta
+(`db.<project-ref>.supabase.co`), aí sim é `postgres`. Errar isso dá falha de
+autenticação sem nenhuma pista do motivo.
+
+**`O certificado remoto é inválido`.** O Supabase apresenta um certificado
+cuja cadeia termina numa **CA própria, auto-assinada** — não numa CA pública.
+O Power BI valida a cadeia inteira quando "criptografar conexão" está marcado,
+e por isso falha.
+
+Vale entender por que só o Power BI reclama: o `profiles.yml` do dbt usa
+`sslmode: require`, que **criptografa mas não valida** a cadeia. Mesma coisa no
+`psycopg` da ingestão. O Power BI é o único componente da stack que estava
+realmente conferindo o certificado.
+
+A correção é instalar a CA do Supabase:
+
+1. Painel do Supabase → *Project Settings → Database → SSL Configuration →
+   Download certificate*.
+2. Duplo clique no `.crt` → *Instalar Certificado* → **Usuário Atual** →
+   *Colocar todos os certificados no repositório a seguir* → **Autoridades de
+   Certificação Raiz Confiáveis**.
+3. No Desktop: *Arquivo → Opções e configurações → Configurações da fonte de
+   dados* → *Limpar permissões* → reconectar.
+
+**Usuário Atual, não Máquina Local:** instalar uma raiz confiável faz qualquer
+certificado assinado por ela passar a ser aceito. Não há razão para estender
+isso à máquina inteira.
+
+Desmarcar "criptografar conexão" também destrava, e em dez segundos — ao preço
+de mandar credenciais pela internet pública sem proteção. Serve para seguir
+montando visual; não para ficar.
 
 > **Conector:** o Power BI usa o provedor PostgreSQL (Npgsql). Se o Desktop
 > pedir, instale-o. Para *refresh agendado* no Power BI Service a partir de um
