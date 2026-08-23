@@ -1,0 +1,140 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.8.0/schema.json",
+  "name": "tabelaFila",
+  "position": {
+    "x": 216,
+    "y": 112,
+    "width": 1056,
+    "height": 340,
+    "z": 10,
+    "tabOrder": 10
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Saude do Ativo"
+                    }
+                  },
+                  "Property": "priority_rank"
+                }
+              },
+              "queryRef": "Saude do Ativo.priority_rank",
+              "nativeQueryRef": "priority_rank"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Saude do Ativo"
+                    }
+                  },
+                  "Property": "asset_id"
+                }
+              },
+              "queryRef": "Saude do Ativo.asset_id",
+              "nativeQueryRef": "asset_id"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Confiabilidade por Ativo"
+                    }
+                  },
+                  "Property": "criticality"
+                }
+              },
+              "queryRef": "Confiabilidade por Ativo.criticality",
+              "nativeQueryRef": "criticality"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Saude do Ativo"
+                    }
+                  },
+                  "Property": "predicted_rul"
+                }
+              },
+              "queryRef": "Saude do Ativo.predicted_rul",
+              "nativeQueryRef": "predicted_rul"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Saude do Ativo"
+                    }
+                  },
+                  "Property": "risk_band"
+                }
+              },
+              "queryRef": "Saude do Ativo.risk_band",
+              "nativeQueryRef": "risk_band"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Saude do Ativo"
+                    }
+                  },
+                  "Property": "anomaly_alarm"
+                }
+              },
+              "queryRef": "Saude do Ativo.anomaly_alarm",
+              "nativeQueryRef": "anomaly_alarm"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Custo Total"
+                }
+              },
+              "queryRef": "Medidas.Custo Total",
+              "nativeQueryRef": "Custo Total"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Saude do Ativo"
+                  }
+                },
+                "Property": "priority_rank"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ],
+        "isDefaultSort": false
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

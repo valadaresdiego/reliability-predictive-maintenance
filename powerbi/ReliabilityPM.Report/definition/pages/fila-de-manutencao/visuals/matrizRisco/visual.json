@@ -1,0 +1,74 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.8.0/schema.json",
+  "name": "matrizRisco",
+  "position": {
+    "x": 216,
+    "y": 460,
+    "width": 1056,
+    "height": 252,
+    "z": 11,
+    "tabOrder": 11
+  },
+  "visual": {
+    "visualType": "pivotTable",
+    "query": {
+      "queryState": {
+        "Rows": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Saude do Ativo"
+                    }
+                  },
+                  "Property": "risk_band"
+                }
+              },
+              "queryRef": "Saude do Ativo.risk_band",
+              "nativeQueryRef": "risk_band"
+            }
+          ]
+        },
+        "Columns": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Confiabilidade por Ativo"
+                    }
+                  },
+                  "Property": "criticality"
+                }
+              },
+              "queryRef": "Confiabilidade por Ativo.criticality",
+              "nativeQueryRef": "criticality"
+            }
+          ]
+        },
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Ativos em Operacao"
+                }
+              },
+              "queryRef": "Medidas.Ativos em Operacao",
+              "nativeQueryRef": "Ativos em Operacao"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

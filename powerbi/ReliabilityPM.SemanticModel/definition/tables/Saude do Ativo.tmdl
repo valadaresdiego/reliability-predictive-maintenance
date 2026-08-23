@@ -1,7 +1,7 @@
 /// Estado de saude previsto por ativo EM OPERACAO (248 dos 497). Vem de
 /// staging_marts.mart_asset_health. Os ativos do split `train` do C-MAPSS nao
 /// aparecem: rodaram ate a falha, sao historico e nao frota.
-///
+/// 
 /// Esta tabela carrega SO as colunas de risco (Fase 3) e a priorizacao. Os
 /// atributos de cadastro e os KPIs de confiabilidade vivem em 'Confiabilidade
 /// por Ativo' e chegam aqui pelo relacionamento -- duplica-los nas duas
@@ -168,3 +168,6 @@ table 'Saude do Ativo'
 				    Selecionadas
 
 	annotation PBI_ResultType = Table
+
+	annotation PBI_NavigationStepName = Navegação
+

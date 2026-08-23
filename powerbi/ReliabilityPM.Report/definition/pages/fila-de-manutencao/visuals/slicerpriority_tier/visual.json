@@ -1,0 +1,38 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.8.0/schema.json",
+  "name": "slicerpriority_tier",
+  "position": {
+    "x": 8,
+    "y": 384,
+    "width": 200,
+    "height": 180,
+    "z": 2,
+    "tabOrder": 2
+  },
+  "visual": {
+    "visualType": "slicer",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Saude do Ativo"
+                    }
+                  },
+                  "Property": "priority_tier"
+                }
+              },
+              "queryRef": "Saude do Ativo.priority_tier",
+              "nativeQueryRef": "priority_tier"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.8.0/schema.json",
+  "name": "slicerplant_code",
+  "position": {
+    "x": 8,
+    "y": 8,
+    "width": 200,
+    "height": 180,
+    "z": 0,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "slicer",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Confiabilidade por Ativo"
+                    }
+                  },
+                  "Property": "plant_code"
+                }
+              },
+              "queryRef": "Confiabilidade por Ativo.plant_code",
+              "nativeQueryRef": "plant_code"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

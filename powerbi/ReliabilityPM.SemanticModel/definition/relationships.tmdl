@@ -5,3 +5,4 @@ relationship SaudeDoAtivo_ConfiabilidadePorAtivo
 relationship ConfiabilidadeMensal_ConfiabilidadePorAtivo
 	fromColumn: 'Confiabilidade Mensal'.asset_id
 	toColumn: 'Confiabilidade por Ativo'.asset_id
+

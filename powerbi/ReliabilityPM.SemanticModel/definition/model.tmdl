@@ -11,15 +11,12 @@ annotation __PBI_TimeIntelligenceEnabled = 0
 
 annotation PBI_ProTooling = ["DevMode"]
 
+annotation PBI_QueryOrder = ["Saude do Ativo","Confiabilidade por Ativo","Confiabilidade Mensal","ServerHost","DatabaseName"]
+
 ref table 'Saude do Ativo'
 ref table 'Confiabilidade por Ativo'
 ref table 'Confiabilidade Mensal'
 ref table Medidas
 
-ref expression ServerHost
-ref expression DatabaseName
-
-ref relationship SaudeDoAtivo_ConfiabilidadePorAtivo
-ref relationship ConfiabilidadeMensal_ConfiabilidadePorAtivo
-
 ref role Leitor
+

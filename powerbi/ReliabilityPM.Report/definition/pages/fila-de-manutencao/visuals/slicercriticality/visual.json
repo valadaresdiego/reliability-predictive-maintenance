@@ -1,0 +1,38 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.8.0/schema.json",
+  "name": "slicercriticality",
+  "position": {
+    "x": 8,
+    "y": 196,
+    "width": 200,
+    "height": 180,
+    "z": 1,
+    "tabOrder": 1
+  },
+  "visual": {
+    "visualType": "slicer",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Confiabilidade por Ativo"
+                    }
+                  },
+                  "Property": "criticality"
+                }
+              },
+              "queryRef": "Confiabilidade por Ativo.criticality",
+              "nativeQueryRef": "criticality"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

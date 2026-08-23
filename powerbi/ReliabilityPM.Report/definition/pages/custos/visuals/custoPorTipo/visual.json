@@ -1,0 +1,81 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.8.0/schema.json",
+  "name": "custoPorTipo",
+  "position": {
+    "x": 8,
+    "y": 112,
+    "width": 496,
+    "height": 290,
+    "z": 10,
+    "tabOrder": 10
+  },
+  "visual": {
+    "visualType": "clusteredColumnChart",
+    "query": {
+      "queryState": {
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Confiabilidade por Ativo"
+                        }
+                      },
+                      "Property": "total_cost_preventive"
+                    }
+                  },
+                  "Function": 0
+                }
+              },
+              "queryRef": "Sum(Confiabilidade por Ativo.total_cost_preventive)",
+              "nativeQueryRef": "Sum of total_cost_preventive"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Confiabilidade por Ativo"
+                        }
+                      },
+                      "Property": "total_cost_predictive"
+                    }
+                  },
+                  "Function": 0
+                }
+              },
+              "queryRef": "Sum(Confiabilidade por Ativo.total_cost_predictive)",
+              "nativeQueryRef": "Sum of total_cost_predictive"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Confiabilidade por Ativo"
+                        }
+                      },
+                      "Property": "total_cost_corrective"
+                    }
+                  },
+                  "Function": 0
+                }
+              },
+              "queryRef": "Sum(Confiabilidade por Ativo.total_cost_corrective)",
+              "nativeQueryRef": "Sum of total_cost_corrective"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

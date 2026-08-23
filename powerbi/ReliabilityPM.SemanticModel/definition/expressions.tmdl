@@ -1,4 +1,4 @@
-expression ServerHost = "SEU-HOST.supabase.com" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+expression ServerHost = "aws-0-ca-central-1.pooler.supabase.com" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
 	lineageTag: 8c2d1e05-4a7b-4f13-9d62-1e5a7c3b9f10
 
 	annotation PBI_NavigationStepName = Navigation
@@ -11,3 +11,4 @@ expression DatabaseName = "postgres" meta [IsParameterQuery=true, Type="Text", I
 	annotation PBI_NavigationStepName = Navigation
 
 	annotation PBI_ResultType = Text
+

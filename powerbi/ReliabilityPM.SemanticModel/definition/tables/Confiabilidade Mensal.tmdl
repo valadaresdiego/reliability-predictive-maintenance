@@ -1,7 +1,7 @@
 /// Serie mensal por ativo, de staging_marts.mart_reliability_monthly.
 /// Grao: asset_id x year_month. E o que da tendencia ao painel -- os outros
 /// dois marts sao fotografias do estado atual.
-///
+/// 
 /// Aqui as colunas brutas (downtime_hours, days_in_month) ESTAO expostas, ao
 /// contrario do mart por ativo, e isso e proposital: com elas a
 /// disponibilidade pode ser recalculada corretamente em qualquer agregacao,
@@ -20,12 +20,15 @@ table 'Confiabilidade Mensal'
 	/// Texto no formato AAAA-MM. Ordenavel alfabeticamente por construcao --
 	/// e o motivo de o dbt gravar zero-padded em vez de "2024-1".
 	column year_month
-		dataType: string
+		dataType: dateTime
+		formatString: Long Date
 		lineageTag: 7098208b-2344-45d6-5768-798a9bacbdce
 		summarizeBy: none
 		sourceColumn: year_month
 
 		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column planned_volume
 		dataType: double
@@ -93,8 +96,8 @@ table 'Confiabilidade Mensal'
 	/// OCULTA: razao nao aditiva. Use [Disponibilidade Mensal %], que
 	/// recalcula a partir de downtime_hours e days_in_month.
 	column availability_pct
-		isHidden
 		dataType: double
+		isHidden
 		formatString: 0.00
 		lineageTag: f810a803-9bcc-4d5e-dfe0-f10213243546
 		summarizeBy: none
@@ -118,3 +121,6 @@ table 'Confiabilidade Mensal'
 				    Selecionadas
 
 	annotation PBI_ResultType = Table
+
+	annotation PBI_NavigationStepName = Navegação
+

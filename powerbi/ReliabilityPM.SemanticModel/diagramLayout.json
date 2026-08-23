@@ -1,0 +1,74 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 852.38305001469359,
+            "y": 25
+          },
+          "nodeIndex": "Medidas",
+          "nodeLineageTag": "0921b914-acdd-4e6f-e0f1-021324354657",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 618.38305001469359,
+            "y": -41.422348979922305
+          },
+          "nodeIndex": "Confiabilidade Mensal",
+          "nodeLineageTag": "5e76fe69-0122-43b4-3546-5768798a9bac",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 334.20156119318511,
+            "y": -8.5776510200776386
+          },
+          "nodeIndex": "Confiabilidade por Ativo",
+          "nodeLineageTag": "0921a3b4-5c6d-4e7f-8091-a2b3c4d5e6f7",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": -11.4372382003248
+          },
+          "nodeIndex": "Saude do Ativo",
+          "nodeLineageTag": "1a4f7c92-6b0d-4e83-95a2-7d1c5e8b3f40",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "Todas as tabelas",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "Todas as tabelas",
+  "defaultDiagram": "Todas as tabelas"
+}

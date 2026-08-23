@@ -22,17 +22,21 @@ O formato **PBIP** é texto:
 |---|---|
 | Modelo semântico (TMDL) | **Completo e validado** — 3 tabelas, 2 relacionamentos, 19 medidas DAX documentadas |
 | Conexão ao Supabase | **Verificada** — abre e carrega no Desktop |
-| Relatório (PBIR) | **Uma página em branco**, deliberadamente |
+| Relatório (PBIR) | **3 páginas, 22 visuais** — validados contra os schemas oficiais |
 
-**Por que o relatório está vazio, sendo honesto:** não tenho como abrir o Power
-BI Desktop para verificar se um arquivo PBIR escrito à mão renderiza. Escrever
-visuais às cegas produziria, com boa probabilidade, um relatório que o Desktop
-se recusa a abrir — e, pior, a falha bloquearia também o modelo semântico, que
-esse sim está sólido. Uma página vazia mantém o projeto **abrindo** e deixa os
-visuais para onde a GUI é genuinamente melhor: arrastar campo e ajustar layout.
+**O que "validado" significa aqui, e o que não significa.** Os 22 visuais foram
+escritos como JSON e conferidos contra os JSON Schemas do PBIR publicados pela
+Microsoft — os mesmos que o Desktop usa. Isso garante a **gramática**: campos
+obrigatórios, tipos, formato das referências a coluna e medida.
 
-A especificação das páginas está abaixo. Montar leva minutos, porque toda a
-lógica já está nas medidas.
+Não garante o **vocabulário**: o schema não sabe se `pivotTable` é um
+`visualType` que existe, nem se `Y` é o papel de dados certo para um gráfico de
+linha. Esses nomes vêm das capacidades de cada visual, que não são publicadas
+como schema. Então a expectativa honesta é: se algum visual vier em branco ou
+com campo no lugar errado, é aí — e o conserto é arrastar o campo na GUI, não
+depurar JSON.
+
+Duas escolhas de layout que valem registro estão em "As páginas".
 
 ## Como abrir
 
@@ -40,12 +44,20 @@ lógica já está nas medidas.
 2. Ative o formato de projeto: *Arquivo → Opções → Recursos de visualização →
    **Power BI Project (.pbip)** salvar como*.
 3. Abra `ReliabilityPM.pbip`.
-4. Na primeira atualização, informe os parâmetros:
+4. Na primeira atualização, confira os parâmetros:
    - `ServerHost` — o host do seu Supabase (o mesmo `SUPABASE_DB_HOST` do `.env`)
    - `DatabaseName` — `postgres`
-5. Credenciais: usuário e senha do Postgres. **Nada disso é commitado** — os
-   parâmetros trazem apenas placeholders, e as credenciais ficam no cofre local
-   do Desktop.
+5. Credenciais: usuário e senha do Postgres, que ficam no cofre local do
+   Desktop.
+
+**O que fica versionado, e por quê.** O `ServerHost` commitado é o host do
+*pooler* regional do Supabase (`aws-0-<regiao>.pooler.supabase.com`) — um
+endereço **compartilhado por todos os projetos daquela região**, que não
+identifica o seu. O que identifica é o `project-ref`, e ele vive no **usuário**,
+junto com a senha, no cofre do Desktop. Nenhum dos dois entra no repositório.
+
+Também não entra `ReliabilityPM.Report/.pbi/`, que o Desktop cria com o
+*binding* de credencial criptografado — já está no `.gitignore`.
 
 ### Duas armadilhas de conexão com o Supabase
 
@@ -140,7 +152,12 @@ Duas merecem atenção especial, e as descrições no TMDL explicam por quê:
   usa custo de *breakdown*. Nos dados atuais coincidem, porque toda ordem
   corretiva é breakdown. Se essa regra mudar, a medida passa a superestimar.
 
-## Especificação das páginas
+## As páginas
+
+Construídas, não especuladas — os arquivos estão em
+`ReliabilityPM.Report/definition/pages/`. Formatação (cores, títulos,
+formatação condicional) foi deixada de fora de propósito: é onde a GUI é
+genuinamente melhor, e onde JSON escrito à mão só atrapalha.
 
 ### Página 1 — Fila de Manutenção *(a página que responde a pergunta do negócio)*
 
@@ -151,8 +168,9 @@ Duas merecem atenção especial, e as descrições no TMDL explicam por quê:
 | Lateral | Segmentação | `plant_code`, `criticality`, `priority_tier` |
 | Rodapé | Matriz | linhas `risk_band` × colunas `criticality`, valor `Ativos em Operacao` — **é a matriz de risco, visível** |
 
-Na tabela, formatação condicional em `risk_band` (crítico → vermelho, alto →
-laranja, médio → amarelo, baixo → verde) faz a leitura funcionar sem legenda.
+Falta aplicar formatação condicional em `risk_band` (crítico → vermelho, alto →
+laranja, médio → amarelo, baixo → verde): faz a leitura funcionar sem legenda.
+Dois cliques na GUI, e por isso não foi escrita em JSON.
 
 ### Página 2 — Confiabilidade
 
@@ -168,8 +186,21 @@ laranja, médio → amarelo, baixo → verde) faz a leitura funcionar sem legend
 | Visual | Campos |
 |---|---|
 | Cartões | `Custo Total`, `% Custo Corretivo`, `Producao Perdida` |
-| Rosca | `total_cost_preventive` / `_predictive` / `_corrective` |
-| Barras empilhadas | eixo `plant_code`, séries por tipo de custo |
+| Colunas | `total_cost_preventive` / `_predictive` / `_corrective` — composição do custo |
+| Colunas empilhadas | eixo `plant_code`, as três séries de custo |
+| Barras | eixo `asset_id`, valor `Custo Total`, ordenado decrescente — os maiores ofensores |
+
+**A rosca virou colunas, e a razão é de modelagem.** Rosca e pizza no Power BI
+aceitam **um** campo em Valores mais uma categoria. Os três custos são
+**colunas separadas** do mart, não um campo categórico — não há o que colocar
+na legenda. Colunas com três valores mostram a mesma composição sem forçar a
+ferramenta.
+
+O caminho para ter a rosca de verdade já existe no projeto:
+`mart_maintenance_cost_breakdown` tem grão `asset_id × cost_element`, que é
+exatamente a forma longa que falta. Trazê-lo para o modelo é uma quarta tabela
+com relacionamento por `asset_id` — mudança pequena, mas que altera o modelo
+semântico, e por isso não foi feita junto com os visuais.
 
 ## Validação
 
@@ -192,6 +223,22 @@ do pacote oficial AMO/TOM da Microsoft, baixado do nuget.org e mantido em cache
 no `TEMP` (nada é commitado). Ele desserializa a pasta `definition/` inteira e
 falha exatamente onde o Desktop falharia.
 
+E o relatório:
+
+```
+python powerbi/validate-report.py
+
+ok           | ReliabilityPM.Report\definition\pages\fila-de-manutencao\visuals\tabelaFila\visual.json
+...
+OK: 29 arquivos validos contra os schemas oficiais do PBIR
+```
+
+Cada arquivo PBIR declara o próprio `$schema`; o script busca esse schema,
+resolve as referências entre eles (`visualContainer` → `semanticQuery`) e
+valida. As versões usadas são as que **este** Desktop declara em
+`report.json → themeCollection.reportVersionAtImport`: `visualContainer 1.8.0`
+e `page 1.3.0`.
+
 Isso importa mais do que parece: escrever TMDL à mão **sem poder testar** custou
 quatro rodadas de "abre o Desktop → lê a caixa de erro → corrige uma coisa".
 Com o parser rodando localmente, o ciclo passou a ser de segundos, e a última
@@ -200,12 +247,19 @@ causa foi encontrada por bisseção automática em vez de tentativa e erro.
 | Camada | Verificação | Estado |
 |---|---|---|
 | Modelo semântico (TMDL) | `TmdlSerializer` oficial | **verde** |
-| Relatório (PBIR) | JSON válido + arquivos obrigatórios do formato | estrutural |
+| Relatório (PBIR) | JSON Schemas oficiais, 29 arquivos | **verde** |
+| Vocabulário dos visuais | — | não publicado como schema |
 | DAX das medidas | — | exige servidor Analysis Services |
 
-O DAX é a lacuna honesta: validar sintaxe de medida precisa de uma instância do
-Analysis Services, não só do parser de metadados. As medidas são simples
-(`DIVIDE`, `CALCULATE`, `SUM`), mas "simples" não é "verificado".
+As duas lacunas são reais e vale nomeá-las em vez de deixar "validado" soar
+mais forte do que é:
+
+- **Vocabulário dos visuais.** O schema aceita qualquer `visualType` e qualquer
+  papel de dados, porque `queryState` é um mapa aberto. Se `pivotTable` ou o
+  papel `Y` estiverem errados, só o Desktop diz.
+- **DAX.** Validar sintaxe de medida precisa de uma instância do Analysis
+  Services, não só do parser de metadados. As medidas são simples (`DIVIDE`,
+  `CALCULATE`, `SUM`), mas "simples" não é "verificado".
 
 ### Armadilhas já encontradas (e corrigidas)
 

@@ -1,9 +1,9 @@
 /// KPIs de confiabilidade e cadastro por ativo (497 linhas, a frota inteira).
 /// Vem de staging_marts.mart_reliability_by_asset.
-///
+/// 
 /// Faz o papel de dimensao do modelo: e por aqui que planta, tipo de
 /// equipamento e criticidade filtram tudo o mais.
-///
+/// 
 /// ATENCAO as colunas de razao (mtbf_days, mttr_hours, availability_pct,
 /// cost_per_downtime_hour, failure_rate_per_year): elas estao OCULTAS de
 /// proposito. Razao nao e aditiva -- somar ou tirar media de MTBF entre ativos
@@ -149,8 +149,8 @@ table 'Confiabilidade por Ativo'
 
 	/// OCULTA: razao nao aditiva. Use a medida [MTBF (dias)].
 	column mtbf_days
-		isHidden
 		dataType: double
+		isHidden
 		formatString: #,0.0
 		lineageTag: 0921a914-bccd-4e6f-8091-021324354657
 		summarizeBy: none
@@ -160,8 +160,8 @@ table 'Confiabilidade por Ativo'
 
 	/// OCULTA: razao nao aditiva. Use a medida [MTTR (horas)].
 	column mttr_hours
-		isHidden
 		dataType: double
+		isHidden
 		formatString: #,0.0
 		lineageTag: 1a32ba25-cdde-4f70-9102-132435465768
 		summarizeBy: none
@@ -172,8 +172,8 @@ table 'Confiabilidade por Ativo'
 	/// OCULTA: razao nao aditiva. Use [Disponibilidade Media por Ativo %] e
 	/// leia a descricao dela antes -- ela NAO e a disponibilidade da frota.
 	column availability_pct
-		isHidden
 		dataType: double
+		isHidden
 		formatString: 0.00
 		lineageTag: 2b43cb36-deef-4081-0213-243546576879
 		summarizeBy: none
@@ -183,8 +183,8 @@ table 'Confiabilidade por Ativo'
 
 	/// OCULTA: razao nao aditiva. Use a medida [Taxa de Falha (por ano)].
 	column failure_rate_per_year
-		isHidden
 		dataType: double
+		isHidden
 		formatString: 0.000
 		lineageTag: 3c54dc47-ef00-4192-1324-35465768798a
 		summarizeBy: none
@@ -194,14 +194,36 @@ table 'Confiabilidade por Ativo'
 
 	/// OCULTA: razao nao aditiva. Use a medida [Custo por Hora Parada].
 	column cost_per_downtime_hour
-		isHidden
 		dataType: double
+		isHidden
 		formatString: #,0.00
 		lineageTag: 4d65ed58-f011-42a3-2435-465768798a9b
 		summarizeBy: none
 		sourceColumn: cost_per_downtime_hour
 
 		annotation SummarizationSetBy = Automatic
+
+	column install_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: b483482a-cb59-4cba-b1ac-3e4e74db9344
+		summarizeBy: none
+		sourceColumn: install_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column current_cycle_start_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 9cb909df-c682-4d35-a6c1-c3cddf2e1eb9
+		summarizeBy: none
+		sourceColumn: current_cycle_start_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	partition 'Confiabilidade por Ativo' = m
 		mode: import
@@ -213,3 +235,6 @@ table 'Confiabilidade por Ativo'
 				    Dados
 
 	annotation PBI_ResultType = Table
+
+	annotation PBI_NavigationStepName = Navegação
+

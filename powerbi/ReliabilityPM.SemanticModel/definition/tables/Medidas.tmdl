@@ -1,10 +1,10 @@
 /// Tabela sem dados, so para hospedar as medidas em um lugar unico.
-///
+/// 
 /// O principio que governa este arquivo: **nenhuma medida reimplementa regra
 /// de negocio que o dbt ja possui**. Faixa de risco, prioridade e RUL vem
 /// prontos das tabelas. O que o DAX faz aqui e o que so o DAX pode fazer --
 /// recalcular razoes na agregacao que o usuario escolheu no visual.
-///
+/// 
 /// Isso e mais que estilo. As colunas de razao do mart (MTBF, MTTR,
 /// disponibilidade, taxa de falha) NAO SAO ADITIVAS: somar ou tirar media
 /// delas entre ativos produz um numero errado, e errado em silencio. As
@@ -12,16 +12,6 @@
 /// unica forma de o total da planta bater com a soma dos ativos dela.
 table Medidas
 	lineageTag: 0921b914-acdd-4e6f-e0f1-021324354657
-
-	column Placeholder
-		isHidden
-		dataType: int64
-		formatString: 0
-		lineageTag: 1a32ca25-bdee-4f70-f102-132435465768
-		summarizeBy: none
-		sourceColumn: [Value]
-
-		annotation SummarizationSetBy = Automatic
 
 	/// Quantos ativos estao em operacao no recorte atual. Sao os 248 do split
 	/// `test`; os `train` ja falharam e nao aparecem em 'Saude do Ativo'.
@@ -117,7 +107,7 @@ table Medidas
 	/// ATENCAO ao nome: e a media SIMPLES da disponibilidade dos ativos, e
 	/// NAO a disponibilidade da frota. As duas so coincidem se todos os ativos
 	/// tiverem o mesmo periodo observado.
-	///
+	/// 
 	/// A disponibilidade correta da frota exigiria as horas paradas e os dias
 	/// observados como colunas brutas, que mart_reliability_by_asset nao
 	/// expoe. Para o numero certo em qualquer agregacao use
@@ -179,8 +169,19 @@ table Medidas
 		formatString: #,0.00
 		lineageTag: 4d65ff58-e012-42a3-2435-465768798a9b
 
+	column Placeholder
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 1a32ca25-bdee-4f70-f102-132435465768
+		summarizeBy: none
+		sourceColumn: [Value]
+
+		annotation SummarizationSetBy = Automatic
+
 	partition Medidas = calculated
 		mode: import
 		source = {0}
 
 	annotation PBI_Id = e5b2f7c94a1d4e60b3f8a2c17d09e845
+
