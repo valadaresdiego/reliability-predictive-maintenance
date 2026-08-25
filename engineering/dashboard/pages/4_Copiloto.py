@@ -61,6 +61,33 @@ def _render_resposta(resposta: agent.Resposta) -> None:
         )
 
 
+def _escolher_provedor(opcoes: list[providers.Provedor]) -> providers.Provedor:
+    """Deixa o usuario escolher o modelo quando ha mais de um.
+
+    A troca nao e cosmetica, e por isso ela fica na tela em vez de numa variavel
+    de ambiente: o modelo local nao manda dado de operacao para fora e leva ~1
+    minuto por pergunta; a Groq responde em segundos e manda. Quem esta olhando
+    o painel e quem tem contexto para decidir.
+    """
+    if len(opcoes) == 1:
+        unico = opcoes[0]
+        st.caption(f":material/memory: Modelo: **{unico.modelo}** ({unico.nome})")
+        return unico
+
+    rotulos = {f"{p.modelo} -- {'local, mais lento' if p.local else 'nuvem, rapido'}": p for p in opcoes}
+    escolhido = st.selectbox(
+        "Modelo",
+        list(rotulos),
+        key="copiloto_provedor",
+        help=(
+            "Local (Ollama): nenhum dado da frota sai da rede, ~1 min por pergunta. "
+            "Nuvem (Groq): responde em segundos, e a pergunta e os resultados das "
+            "ferramentas trafegam para o provedor."
+        ),
+    )
+    return rotulos[escolhido]
+
+
 def main() -> None:
     st.title("Copiloto de Manutencao")
     st.caption(
@@ -69,8 +96,8 @@ def main() -> None:
         "prometido."
     )
 
-    provedor = providers.disponivel()
-    if provedor is None:
+    opcoes = providers.disponiveis()
+    if not opcoes:
         st.error(
             "**Nenhum modelo disponivel.** O copiloto roda com modelo aberto, local "
             "ou na camada gratuita da Groq:\n\n"
@@ -78,13 +105,14 @@ def main() -> None:
             "`ollama pull qwen2.5:14b` e recarregue. Precisa ser um modelo com "
             "suporte a ferramentas -- sem isso ele ignora as consultas e responde "
             "de cabeca.\n"
-            "- **Nuvem:** defina `GROQ_API_KEY` no ambiente.\n\n"
+            "- **Nuvem:** ponha `GROQ_API_KEY=...` no `.env` do projeto "
+            "(chave gratuita em [console.groq.com](https://console.groq.com/keys)).\n\n"
             "As ferramentas e a verificacao de aterramento funcionam sem modelo "
             "nenhum e sao cobertas por testes; o que falta e so a geracao do texto."
         )
         st.stop()
 
-    st.caption(f":material/memory: Modelo: **{provedor.modelo}** ({provedor.nome})")
+    provedor = _escolher_provedor(opcoes)
 
     historico = st.session_state.setdefault(CHAVE_HISTORICO, [])
 

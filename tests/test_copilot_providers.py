@@ -21,7 +21,16 @@ SEM_FERRAMENTAS = {"name": "llama2:7b", "capabilities": ["completion"]}
 
 @pytest.fixture(autouse=True)
 def ambiente_limpo(monkeypatch: pytest.MonkeyPatch):
-    """Isola dos envs da maquina de quem roda a suite."""
+    """Isola dos envs da maquina de quem roda a suite.
+
+    O import de `config` vem ANTES do `delenv` de proposito: e ele quem chama
+    `load_dotenv`, e se isso acontecesse durante o teste a GROQ_API_KEY do
+    `.env` do desenvolvedor reapareceria DEPOIS da limpeza. O teste passaria ou
+    falharia conforme a ordem em que o pytest importou os modulos -- o tipo de
+    flakiness que so aparece quando alguem finalmente configura a chave.
+    """
+    import engineering.common.config  # noqa: F401  (efeito colateral: load_dotenv)
+
     for nome in ("COPILOT_PROVEDOR", "GROQ_API_KEY", "GROQ_MODELO", "OLLAMA_MODELO", "OLLAMA_HOST"):
         monkeypatch.delenv(nome, raising=False)
 
@@ -124,3 +133,31 @@ class TestDeteccao:
     def test_descricao_diz_onde_roda(self, monkeypatch: pytest.MonkeyPatch) -> None:
         _ollama_com(monkeypatch, [QWEN])
         assert "local" in providers.detectar().descricao()
+
+    def test_chave_da_groq_sai_do_dotenv(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """A chave pode morar no `.env`, junto do DATABASE_URL.
+
+        Exigir `export` a cada sessao e o tipo de atrito que faz o recurso
+        parecer quebrado quando so esta desconfigurado.
+        """
+        monkeypatch.setenv("GROQ_API_KEY", "gsk_do_dotenv")
+        assert providers.groq().api_key == "gsk_do_dotenv"
+
+
+class TestOferecerEscolha:
+    """`detectar` responde "qual usar"; `disponiveis`, "quais existem"."""
+
+    def test_lista_os_dois_quando_ambos_existem(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        _ollama_com(monkeypatch, [QWEN])
+        monkeypatch.setenv("GROQ_API_KEY", "gsk_x")
+        assert [p.nome for p in providers.disponiveis()] == ["ollama", "groq"]
+
+    def test_lista_so_o_que_existe(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        _ollama_com(monkeypatch, None)
+        monkeypatch.setenv("GROQ_API_KEY", "gsk_x")
+        assert [p.nome for p in providers.disponiveis()] == ["groq"]
+
+    def test_lista_vazia_e_o_sinal_de_indisponivel(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """A UI decide pela lista vazia, sem se defender de excecao."""
+        _ollama_com(monkeypatch, None)
+        assert providers.disponiveis() == []

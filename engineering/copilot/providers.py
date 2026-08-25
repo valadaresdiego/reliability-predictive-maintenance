@@ -121,9 +121,23 @@ def ollama(modelo: str | None = None) -> Provedor | None:
     )
 
 
+def _chave_da_groq() -> str:
+    """A chave, do ambiente ou do `.env` do projeto.
+
+    O import de `config` e por efeito colateral: e ele quem chama `load_dotenv`.
+    Sem isto a chave so funcionaria por acidente -- quando algum outro modulo do
+    caminho tivesse importado `config` antes. Com isto ela pode morar no `.env`
+    junto do DATABASE_URL, que e onde o usuario ja guarda segredo, em vez de
+    exigir um `export` a cada sessao de terminal.
+    """
+    import engineering.common.config  # noqa: F401  (efeito colateral: load_dotenv)
+
+    return os.environ.get("GROQ_API_KEY", "")
+
+
 def groq(modelo: str | None = None) -> Provedor | None:
-    """Provedor Groq, ou None se `GROQ_API_KEY` nao esta no ambiente."""
-    chave = os.environ.get("GROQ_API_KEY")
+    """Provedor Groq, ou None se `GROQ_API_KEY` nao esta no ambiente nem no `.env`."""
+    chave = _chave_da_groq()
     if not chave:
         return None
     return Provedor(
@@ -173,6 +187,18 @@ def disponivel() -> Provedor | None:
         return detectar()
     except ProvedorIndisponivel:
         return None
+
+
+def disponiveis() -> list[Provedor]:
+    """TODOS os provedores utilizaveis agora, na ordem de preferencia.
+
+    `detectar` responde "qual usar"; esta responde "quais existem", que e o que
+    uma interface precisa para oferecer a escolha. A diferenca importa porque a
+    troca nao e cosmetica: local custa ~1 min por pergunta e nao manda dado para
+    fora; a Groq responde em segundos e manda. Quem esta olhando a tela e quem
+    deveria decidir isso, nao a ordem de um `for` no codigo.
+    """
+    return [p for p in (ollama(), groq()) if p is not None]
 
 
 def criar_cliente(provedor: Provedor):

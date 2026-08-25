@@ -175,7 +175,7 @@ def _sem_provedor_de_modelo(monkeypatch: pytest.MonkeyPatch) -> None:
     quem roda o teste ja tem um Ollama no ar -- e o resultado dependeria do
     ambiente em vez do codigo.
     """
-    monkeypatch.setattr(providers, "disponivel", lambda: None)
+    monkeypatch.setattr(providers, "disponiveis", list)
 
 
 @pytest.mark.parametrize("pagina", PAGINAS)
@@ -200,7 +200,14 @@ class TestPaginaDoCopiloto:
     dois.
     """
 
-    def test_sem_provedor_explica_como_instalar(self) -> None:
+    OLLAMA = providers.Provedor("ollama", "http://x/v1", "k", "qwen2.5:14b", 30.0)
+    GROQ = providers.Provedor("groq", "https://y/v1", "gsk", "llama-3.3-70b-versatile", 30.0)
+
+    def _com(self, monkeypatch: pytest.MonkeyPatch, *opcoes: providers.Provedor):
+        monkeypatch.setattr(providers, "disponiveis", lambda: list(opcoes))
+        return AppTest.from_file(PAGINA_COPILOTO, default_timeout=TEMPO_LIMITE).run()
+
+    def test_sem_provedor_explica_os_dois_caminhos(self) -> None:
         app = AppTest.from_file(PAGINA_COPILOTO, default_timeout=TEMPO_LIMITE).run()
         assert not app.exception, [e.value for e in app.exception]
 
@@ -208,13 +215,8 @@ class TestPaginaDoCopiloto:
         assert "ollama pull" in avisos
         assert "GROQ_API_KEY" in avisos
 
-    def test_com_provedor_mostra_o_modelo_e_o_campo_de_pergunta(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        provedor = providers.Provedor("ollama", "http://x/v1", "k", "qwen2.5:14b", 30.0)
-        monkeypatch.setattr(providers, "disponivel", lambda: provedor)
-
-        app = AppTest.from_file(PAGINA_COPILOTO, default_timeout=TEMPO_LIMITE).run()
+    def test_um_provedor_mostra_o_modelo_sem_seletor(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        app = self._com(monkeypatch, self.OLLAMA)
         assert not app.exception, [e.value for e in app.exception]
         assert not app.error
 
@@ -222,6 +224,27 @@ class TestPaginaDoCopiloto:
         # aberto a qualidade varia por modelo, e o leitor precisa saber qual.
         assert any("qwen2.5:14b" in c.value for c in app.caption)
         assert app.chat_input
+        assert not app.selectbox, "com uma opcao so, escolher nao e escolha"
+
+    def test_dois_provedores_viram_escolha_na_tela(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """A troca nao e cosmetica: muda latencia E se o dado sai da rede."""
+        app = self._com(monkeypatch, self.OLLAMA, self.GROQ)
+        assert not app.exception, [e.value for e in app.exception]
+
+        seletor = app.selectbox[0]
+        assert len(seletor.options) == 2
+        rotulos = " ".join(seletor.options)
+        assert "qwen2.5:14b" in rotulos and "llama-3.3-70b-versatile" in rotulos
+        # O rotulo carrega a consequencia, nao so o nome do modelo.
+        assert "local" in rotulos and "nuvem" in rotulos
+
+    def test_escolher_a_groq_troca_o_provedor(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        app = self._com(monkeypatch, self.OLLAMA, self.GROQ)
+        alvo = next(o for o in app.selectbox[0].options if "llama" in o)
+        app.selectbox[0].select(alvo).run()
+
+        assert not app.exception, [e.value for e in app.exception]
+        assert app.session_state["copiloto_provedor"] == alvo
 
 
 def test_filtro_sem_resultado_avisa_em_vez_de_quebrar() -> None:
