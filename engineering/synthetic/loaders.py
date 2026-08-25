@@ -1,4 +1,5 @@
 """Carga dos DataFrames sinteticos em raw.* (drop+create idempotente, ver db.py)."""
+
 import pandas as pd
 
 from engineering.common.db import write_table

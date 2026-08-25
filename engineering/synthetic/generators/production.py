@@ -1,4 +1,5 @@
 """Gera serie diaria de Producao (raw.production) por ativo, sensivel a downtime de ordens."""
+
 from datetime import date, datetime, timedelta
 
 import pandas as pd

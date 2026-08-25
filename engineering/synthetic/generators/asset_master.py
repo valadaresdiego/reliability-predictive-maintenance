@@ -1,4 +1,5 @@
 """Gera o Cadastro de Ativos (raw.asset_master), 1:1 com as units do C-MAPSS."""
+
 from datetime import datetime, timedelta
 
 import pandas as pd

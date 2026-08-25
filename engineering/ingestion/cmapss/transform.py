@@ -1,4 +1,5 @@
 """Tipagem e combinação dos DataFrames extraídos do C-MAPSS."""
+
 import pandas as pd
 
 _FLOAT_PREFIXES = ("sensor_", "op_setting_")

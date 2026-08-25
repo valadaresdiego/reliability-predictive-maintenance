@@ -2,6 +2,7 @@
 
 Uso: python -m engineering.validation.referential_checks (le de raw.* no Supabase)
 """
+
 import sys
 from datetime import date
 
@@ -56,9 +57,7 @@ def check_referential_integrity(tables: dict[str, pd.DataFrame]) -> list[str]:
         expected_runs = int(asset["n_historical_failures"]) + 1
         actual_runs = int(lifecycle_counts.get(asset_id, 0))
         if actual_runs != expected_runs:
-            issues.append(
-                f"lifecycle_runs {asset_id}: esperados {expected_runs} ciclos, encontrados {actual_runs}"
-            )
+            issues.append(f"lifecycle_runs {asset_id}: esperados {expected_runs} ciclos, encontrados {actual_runs}")
         if int(current_counts.get(asset_id, 0)) != 1:
             issues.append(f"lifecycle_runs {asset_id}: esperada exatamente 1 linha is_current_lifecycle=True")
 
@@ -95,9 +94,7 @@ def check_referential_integrity(tables: dict[str, pd.DataFrame]) -> list[str]:
         (maintenance_logs["is_current_lifecycle"]) & (maintenance_logs["cmapss_cycle"].isna())
     ]
     if len(current_logs_without_cycle) > 0:
-        issues.append(
-            f"maintenance_logs: {len(current_logs_without_cycle)} eventos do ciclo atual sem cmapss_cycle"
-        )
+        issues.append(f"maintenance_logs: {len(current_logs_without_cycle)} eventos do ciclo atual sem cmapss_cycle")
 
     historical_orders_with_cycle = maintenance_orders[
         (~maintenance_orders["is_current_lifecycle"]) & (maintenance_orders["cmapss_cycle_reference"].notna())

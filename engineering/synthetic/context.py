@@ -1,4 +1,5 @@
 """Contexto compartilhado pelos geradores sintéticos: regras + dados de referência + RNG."""
+
 from dataclasses import dataclass, field
 
 import pandas as pd

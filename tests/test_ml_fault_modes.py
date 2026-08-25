@@ -5,6 +5,7 @@ devolve k grupos. Por isso os testes aqui cobrem duas coisas distintas -- que a
 assinatura mede o que diz medir (direcao de desvio, nao severidade), e que a
 validacao sem rotulo de fato reprova quando nao ha estrutura.
 """
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -121,10 +122,7 @@ def test_validation_rejects_a_structureless_cloud(monkeypatch):
     monkeypatch.setattr("engineering.ml.fault_modes.N_NULL_DRAWS", 20)
 
     rng = np.random.default_rng(0)
-    frames = [
-        _unit_frame(unit, life=200 + unit, drift=rng.normal(scale=3.0, size=4), rng=rng)
-        for unit in range(1, 41)
-    ]
+    frames = [_unit_frame(unit, life=200 + unit, drift=rng.normal(scale=3.0, size=4), rng=rng) for unit in range(1, 41)]
     result = cluster_fault_modes(pd.concat(frames, ignore_index=True), FEATURES)
 
     assert not result.beats_null

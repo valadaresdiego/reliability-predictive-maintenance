@@ -12,6 +12,7 @@ a partir da 2.0 -- com 1.4 ele cai num caminho legado que espera uma conexao
 DBAPI crua e quebra. O sintoma e traicoeiro: funciona local (SQLAlchemy 2.x)
 e falha so dentro do container. Ver tests/test_ml_dataset.py::test_features_are_read_through_sqlalchemy_core.
 """
+
 from sqlalchemy import MetaData, Table, and_, func, select
 from sqlalchemy.engine import Engine
 

@@ -28,12 +28,7 @@ def _faixas_da_macro() -> set[str]:
     sql = MACRO_RISCO.read_text(encoding="utf-8")
     # So a primeira macro: a segunda (maintenance_priority_tier) devolve tiers.
     corpo = sql.split("{% macro maintenance_priority_tier")[0]
-    return {
-        valor
-        for par in re.findall(r"then '(\w+)'|else '(\w+)'", corpo)
-        for valor in par
-        if valor
-    }
+    return {valor for par in re.findall(r"then '(\w+)'|else '(\w+)'", corpo) for valor in par if valor}
 
 
 def _tiers_da_macro() -> set[str]:

@@ -17,6 +17,7 @@ Dois papeis distintos convivem aqui, e a separacao importa (ver docs/phase4-serv
 depende de um servico externo vira alarme falso quando esse servico pisca --
 e e exatamente o tipo de falso positivo que acorda gente de madrugada.
 """
+
 import numpy as np
 import pandas as pd
 from fastapi import Depends, FastAPI, HTTPException, Query

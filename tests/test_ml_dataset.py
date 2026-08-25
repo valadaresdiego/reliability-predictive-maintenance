@@ -3,6 +3,7 @@
 Roda offline sobre um DataFrame sintetico com a mesma forma do mart -- nao
 toca banco, igual ao resto da suite.
 """
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -104,9 +105,7 @@ def test_features_are_read_through_sqlalchemy_core(monkeypatch):
         return pd.DataFrame({"unit_number": [1]})
 
     monkeypatch.setattr(dataset, "read_table", fake_read_table)
-    monkeypatch.setattr(
-        pd, "read_sql", lambda *a, **k: pytest.fail("load_features usou pandas.read_sql()")
-    )
+    monkeypatch.setattr(pd, "read_sql", lambda *a, **k: pytest.fail("load_features usou pandas.read_sql()"))
 
     dataset.load_features()
 

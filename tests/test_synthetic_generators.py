@@ -106,6 +106,4 @@ def test_lifecycle_runs_chronologically_ordered_without_overlap(cmapss_raw_dir):
             run_start = datetime.fromisoformat(run["run_start_date"])
             if previous_end is not None:
                 assert previous_end <= run_start, f"{asset_id}: ciclos sobrepostos"
-            previous_end = (
-                datetime.fromisoformat(run["run_end_date"]) if run["run_end_date"] is not None else run_start
-            )
+            previous_end = datetime.fromisoformat(run["run_end_date"]) if run["run_end_date"] is not None else run_start

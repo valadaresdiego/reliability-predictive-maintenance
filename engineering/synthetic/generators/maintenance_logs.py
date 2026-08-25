@@ -6,6 +6,7 @@ serie de sensores real associada -- por isso `cmapss_cycle` fica NULL nesses
 eventos; so o ciclo atual (`is_current_lifecycle=True`, ancorado no C-MAPSS)
 preenche `cmapss_cycle`.
 """
+
 from datetime import datetime, timedelta
 
 import pandas as pd
@@ -52,9 +53,7 @@ def _generate_run_events(asset_row: pd.Series, run_row: pd.Series, ctx: Syntheti
     events: list[dict] = []
 
     for cycle in range(inspection_interval, run_length + 1, inspection_interval):
-        events.append(
-            base_row(cycle, "inspection", "low", "Inspecao de rotina programada", cycle_to_dt(cycle))
-        )
+        events.append(base_row(cycle, "inspection", "low", "Inspecao de rotina programada", cycle_to_dt(cycle)))
 
     if pd.notna(anomaly_cycle):
         anomaly_cycle_int = int(anomaly_cycle)
@@ -73,9 +72,7 @@ def _generate_run_events(asset_row: pd.Series, run_row: pd.Series, ctx: Syntheti
         failure_date = datetime.fromisoformat(run_row["failure_date"])
         run_end_date = datetime.fromisoformat(run_row["run_end_date"])
         events.append(base_row(failure_cycle, "failure", "critical", "Falha do equipamento", failure_date))
-        events.append(
-            base_row(failure_cycle, "repair", "high", "Reparo concluido apos falha", run_end_date)
-        )
+        events.append(base_row(failure_cycle, "repair", "high", "Reparo concluido apos falha", run_end_date))
 
     return events
 

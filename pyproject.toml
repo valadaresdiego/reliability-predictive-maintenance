@@ -45,6 +45,12 @@ dashboard = [
     "streamlit>=1.44",
     "altair>=5.0",
 ]
+# Fase 5. O copiloto usa o tool runner do SDK (beta), que dispensa escrever
+# o loop agentico a mao. Separado porque painel e ferramentas rodam sem ele:
+# so a chamada ao modelo precisa de rede e credencial.
+copilot = [
+    "anthropic>=1.0",
+]
 dev = [
     "pytest>=8.0",
     "pytest-cov>=5.0",
@@ -70,6 +76,7 @@ dev = [
     # resposta automatica.
     "streamlit>=1.44",
     "altair>=5.0",
+    "anthropic>=1.0",
 ]
 
 [tool.setuptools.packages.find]

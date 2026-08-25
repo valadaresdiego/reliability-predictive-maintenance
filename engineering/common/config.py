@@ -1,4 +1,5 @@
 """Configuração central: paths do repositório e variáveis de ambiente."""
+
 import os
 from pathlib import Path
 

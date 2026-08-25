@@ -4,6 +4,7 @@ O que se protege aqui e sobretudo a **regra de alarme**: um erro de indice ou
 de ordem nela nao levanta excecao, so muda o numero de ciclos de antecedencia
 reportado -- exatamente a metrica em que a analise se apoia.
 """
+
 import numpy as np
 import pandas as pd
 import pytest

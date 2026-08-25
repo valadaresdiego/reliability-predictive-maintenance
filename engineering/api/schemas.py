@@ -7,6 +7,7 @@ por reflexao de banco, para que a nulabilidade de cada campo seja uma decisao
 explicita e revisavel em code review -- reflexao automatica erraria em
 silencio se uma coluna do mart mudasse de tipo.
 """
+
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field

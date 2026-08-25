@@ -4,6 +4,7 @@ Erros aqui sao silenciosos por natureza: uma janela desalinhada, invertida ou
 mal preenchida nao levanta excecao -- so entrega um modelo pior, sem dizer por
 que.
 """
+
 import numpy as np
 import pandas as pd
 import pytest

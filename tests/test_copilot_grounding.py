@@ -1,0 +1,151 @@
+"""Testes do verificador de aterramento.
+
+Esta e a garantia central do copiloto, e ela so vale se errar para os dois lados
+com parcimonia:
+
+- **Falso negativo** (numero inventado passa) destroi a garantia inteira.
+- **Falso positivo** (arredondamento legitimo sinalizado) treina o usuario a
+  ignorar o aviso, o que destroi a garantia do mesmo jeito.
+
+Os testes cobrem os dois lados de proposito.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from engineering.copilot import grounding
+
+RESULTADO = {
+    "asset_id": "EQ-TRN-0048",
+    "rul_previsto_ciclos": 47.3,
+    "custo_total": 118935420.5,
+    "mtbf_dias": 257.68,
+    "ativos_em_operacao": 248,
+    "pct_da_frota_em_alarme": 24.19,
+}
+
+
+class TestConversaoDeNumero:
+    @pytest.mark.parametrize(
+        ("texto", "esperado"),
+        [
+            ("47", 47.0),
+            ("47,3", 47.3),
+            ("47.3", 47.3),
+            ("1.234,56", 1234.56),  # pt-BR
+            ("1,234.56", 1234.56),  # en-US
+            ("1.234", 1234.0),  # milhar pt-BR
+            ("1,234", 1234.0),  # milhar en-US
+            ("-15,5", -15.5),
+        ],
+    )
+    def test_le_os_dois_formatos(self, texto: str, esperado: float) -> None:
+        assert grounding._para_float(texto) == pytest.approx(esperado)
+
+
+class TestNumeroInventadoEPego:
+    """O caso que a verificacao existe para pegar."""
+
+    def test_valor_que_nao_esta_em_lugar_nenhum(self) -> None:
+        v = grounding.verificar("O RUL previsto e de 83 ciclos.", [RESULTADO])
+        assert not v.aterrado
+        assert [s.valor for s in v.suspeitos] == [83.0]
+
+    def test_media_calculada_pelo_modelo_nao_passa(self) -> None:
+        """Aritmetica do modelo e exatamente onde erro entra sem aviso."""
+        resultados = [{"a": 100.0}, {"b": 200.0}]
+        v = grounding.verificar("A media dos dois e 150.", resultados)
+        assert not v.aterrado
+
+    def test_um_certo_e_um_inventado_sinaliza_so_o_inventado(self) -> None:
+        v = grounding.verificar("O ativo tem RUL de 47,3 ciclos e MTBF de 999 dias.", [RESULTADO])
+        assert not v.aterrado
+        assert [s.valor for s in v.suspeitos] == [999.0]
+        assert v.numeros_verificados == 1
+
+    def test_o_contexto_do_suspeito_e_reportado(self) -> None:
+        """Sem o trecho ao redor, o aviso e inacionavel."""
+        v = grounding.verificar("A disponibilidade da planta foi de 91,4% no periodo.", [RESULTADO])
+        assert "disponibilidade" in v.suspeitos[0].contexto
+
+
+class TestTransformacoesLegitimasPassam:
+    """Falso positivo treina o usuario a ignorar o aviso."""
+
+    def test_valor_exato(self) -> None:
+        assert grounding.verificar("RUL de 47,3 ciclos.", [RESULTADO]).aterrado
+
+    def test_arredondamento(self) -> None:
+        assert grounding.verificar("RUL de aproximadamente 47 ciclos.", [RESULTADO]).aterrado
+
+    def test_arredondamento_com_uma_casa(self) -> None:
+        assert grounding.verificar("MTBF de 257,7 dias.", [RESULTADO]).aterrado
+
+    def test_escala_em_milhoes(self) -> None:
+        v = grounding.verificar("Custo total de R$ 118,9 milhoes.", [RESULTADO])
+        assert v.aterrado, v.resumo
+
+    def test_escala_em_milhares(self) -> None:
+        v = grounding.verificar("Custo de 1,5 mil reais.", [{"custo": 1500.0}])
+        assert v.aterrado, v.resumo
+
+    def test_formato_ptbr_com_separador_de_milhar(self) -> None:
+        v = grounding.verificar("Custo de R$ 118.935.420,50.", [RESULTADO])
+        assert v.aterrado, v.resumo
+
+    def test_contagem_inteira(self) -> None:
+        assert grounding.verificar("Sao 248 ativos em operacao.", [RESULTADO]).aterrado
+
+    def test_percentual(self) -> None:
+        assert grounding.verificar("24,19% da frota esta em alarme.", [RESULTADO]).aterrado
+
+    def test_numero_dentro_de_string_do_resultado(self) -> None:
+        """Resultado de ferramenta e fonte confiavel, inclusive dentro de string."""
+        v = grounding.verificar("O pico foi em 2026-03.", [{"meses": [{"mes": "2026-03"}]}])
+        assert v.aterrado
+
+
+class TestDispensados:
+    def test_ano_nao_precisa_de_origem(self) -> None:
+        assert grounding.verificar("Desde 2024 o ativo nao falha.", [RESULTADO]).aterrado
+
+    def test_ordinal_pequeno(self) -> None:
+        assert grounding.verificar("Os 3 primeiros da fila.", [RESULTADO]).aterrado
+
+    def test_teto_do_rul_e_constante_do_projeto(self) -> None:
+        v = grounding.verificar("O RUL tem teto de 125 ciclos.", [{"x": 1.0}])
+        assert v.aterrado
+
+
+class TestSemNumeros:
+    def test_resposta_sem_numero_e_aterrada(self) -> None:
+        v = grounding.verificar("Nao encontrei esse ativo na frota em operacao.", [])
+        assert v.aterrado
+        assert v.numeros_no_texto == 0
+        assert "nada a verificar" in v.resumo
+
+    def test_sem_resultados_todo_numero_e_suspeito(self) -> None:
+        """Modelo que responde numero sem chamar ferramenta e o pior caso."""
+        v = grounding.verificar("O MTBF da frota e de 257,7 dias.", [])
+        assert not v.aterrado
+
+
+class TestExtracaoDeResultados:
+    def test_percorre_estrutura_aninhada(self) -> None:
+        numeros = grounding.extrair_numeros_de({"ativos": [{"rul": 47.3, "custo": 1000}, {"rul": 12.0}], "total": 2})
+        assert {47.3, 1000.0, 12.0, 2.0} <= numeros
+
+    def test_booleano_nao_vira_numero(self) -> None:
+        """True viraria 1.0 e dispensaria um 1 inventado no texto."""
+        assert grounding.extrair_numeros_de({"alarme": True, "outro": False}) == set()
+
+    def test_aceita_json_serializado(self) -> None:
+        v = grounding.verificar("RUL de 47,3.", ['{"rul_previsto_ciclos": 47.3}'])
+        assert v.aterrado
+
+
+class TestResumo:
+    def test_resumo_lista_os_suspeitos(self) -> None:
+        v = grounding.verificar("Valores de 999 e 888.", [RESULTADO])
+        assert "999" in v.resumo and "888" in v.resumo

@@ -2,6 +2,7 @@
 
 Uso: python -m engineering.synthetic.run_all [--raw-dir DIR] [--no-load]
 """
+
 import argparse
 from pathlib import Path
 

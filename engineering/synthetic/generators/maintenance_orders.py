@@ -4,6 +4,7 @@ Consome a estrutura de ciclos ja decidida por lifecycle.py. Ciclos historicos
 nao tem `cmapss_cycle_reference` (sem telemetria real associada); so o ciclo
 atual (ancorado no C-MAPSS) preenche essa coluna.
 """
+
 from datetime import datetime, timedelta
 
 import pandas as pd
@@ -139,9 +140,7 @@ def generate_maintenance_orders(
     asset_lookup = asset_master_df.set_index("asset_id")
 
     anomaly_logs = maintenance_logs_df[maintenance_logs_df["event_type"] == "anomaly_detected"]
-    anomaly_by_asset_and_seq = {
-        (row["asset_id"], int(row["lifecycle_seq"])): row for _, row in anomaly_logs.iterrows()
-    }
+    anomaly_by_asset_and_seq = {(row["asset_id"], int(row["lifecycle_seq"])): row for _, row in anomaly_logs.iterrows()}
 
     counter = 0
 

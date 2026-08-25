@@ -1,0 +1,129 @@
+"""Pagina 4: Copiloto de manutencao.
+
+Pergunta em linguagem natural sobre a frota, respondida com ferramentas sobre os
+mesmos marts que as outras paginas leem.
+
+O que distingue esta pagina de um chat qualquer e o que aparece ABAIXO da
+resposta: o rastro das ferramentas chamadas e o veredito de aterramento. Sem
+isso o usuario precisa confiar; com isso ele pode conferir.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+_RAIZ = next(p for p in Path(__file__).resolve().parents if (p / "pyproject.toml").exists())
+if str(_RAIZ) not in sys.path:
+    sys.path.insert(0, str(_RAIZ))
+
+import streamlit as st  # noqa: E402
+
+from engineering.copilot import agent  # noqa: E402
+from engineering.dashboard.ui import configurar_pagina  # noqa: E402
+
+configurar_pagina("Copiloto")
+
+CHAVE_HISTORICO = "copiloto_historico"
+
+EXEMPLOS = [
+    "Quais os 5 primeiros da fila e por que estao la?",
+    "Como esta o ativo EQ-TRN-0048?",
+    "Compare a planta BR02 com a frota inteira",
+    "Qual ativo de alta criticidade tem o pior MTBF?",
+]
+
+
+def _credenciais_ausentes() -> bool:
+    import os
+
+    return not (os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
+
+
+def _render_resposta(resposta: agent.Resposta) -> None:
+    st.markdown(resposta.texto or "_(sem texto na resposta)_")
+
+    veredito = resposta.veredito
+    if veredito is None:
+        return
+
+    if veredito.aterrado:
+        st.caption(f":material/verified: {veredito.resumo}")
+    else:
+        st.warning(
+            f"**Numeros sem origem em ferramenta.** {veredito.resumo}\n\n"
+            "Isso significa que o modelo escreveu um valor que nao esta em nenhum "
+            "resultado consultado. Trate a resposta como nao confiavel."
+        )
+        for suspeito in veredito.suspeitos:
+            st.caption(f"`{suspeito.texto}` em: ...{suspeito.contexto}...")
+
+    with st.expander(f"Ferramentas chamadas ({len(resposta.chamadas)})"):
+        st.markdown(agent.formatar_rastro(resposta))
+        st.caption(
+            "O modelo nao calcula nada: ele escolhe a ferramenta, le o resultado e "
+            "escreve a explicacao. Toda consulta le os mesmos marts do dbt que as "
+            "outras paginas."
+        )
+
+
+def main() -> None:
+    st.title("Copiloto de Manutencao")
+    st.caption(
+        "Pergunte sobre a frota em linguagem natural. Todo numero da resposta vem "
+        "de uma consulta aos marts -- e isso e verificado automaticamente, nao "
+        "prometido."
+    )
+
+    if _credenciais_ausentes():
+        st.error(
+            "**Credencial da API da Anthropic nao encontrada.** Defina "
+            "`ANTHROPIC_API_KEY` no ambiente (ou rode `ant auth login`) e recarregue "
+            "a pagina.\n\n"
+            "As ferramentas e a verificacao de aterramento funcionam sem isso e sao "
+            "cobertas por testes; o que falta e a chamada ao modelo."
+        )
+        st.stop()
+
+    historico = st.session_state.setdefault(CHAVE_HISTORICO, [])
+
+    for turno in historico:
+        with st.chat_message(turno["papel"]):
+            if turno["papel"] == "user":
+                st.markdown(turno["texto"])
+            else:
+                _render_resposta(turno["resposta"])
+
+    if not historico:
+        st.markdown("**Para comecar:**")
+        for exemplo in EXEMPLOS:
+            st.markdown(f"- {exemplo}")
+
+    pergunta = st.chat_input("O que voce quer saber sobre a frota?")
+    if not pergunta:
+        return
+
+    historico.append({"papel": "user", "texto": pergunta})
+    with st.chat_message("user"):
+        st.markdown(pergunta)
+
+    with st.chat_message("assistant"), st.spinner("Consultando os marts..."):
+        try:
+            # Historico so com os turnos de texto: os blocos de ferramenta ficam
+            # dentro do runner de cada chamada.
+            anteriores = [
+                {"role": t["papel"], "content": t["texto"] if t["papel"] == "user" else t["resposta"].texto}
+                for t in historico[:-1]
+            ]
+            resposta = agent.responder(pergunta, historico=anteriores)
+        except Exception as erro:  # noqa: BLE001 - a mensagem tem que chegar ao usuario
+            st.error(f"A consulta falhou: {erro}")
+            historico.pop()
+            return
+
+        _render_resposta(resposta)
+
+    historico.append({"papel": "assistant", "resposta": resposta})
+
+
+main()

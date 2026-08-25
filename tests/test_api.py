@@ -6,6 +6,7 @@ um duble em memoria via `app.dependency_overrides`, e o carregador de modelo
 teste aqui toca Postgres nem MLflow -- o que se protege e o encaixe entre os
 handlers, o schema Pydantic e a camada (a) de consulta vs. (b) de predicao.
 """
+
 from datetime import UTC, datetime
 
 import pytest

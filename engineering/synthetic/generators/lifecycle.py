@@ -11,6 +11,7 @@ nunca a re-sorteiam, porque ctx.rng e um numpy.random.Generator unico e
 mutavel compartilhado por todos os geradores em sequencia (dessincronizar a
 RNG entre dois modulos quebraria o determinismo).
 """
+
 from datetime import date, datetime, timedelta
 
 import pandas as pd
@@ -67,9 +68,7 @@ def generate_asset_lifecycles(
             run_length = int(rng.integers(hist_len_min, hist_len_max + 1))
             repair_hours = float(rng.uniform(downtime_min, downtime_max))
             gap_days = int(rng.integers(gap_min, gap_max + 1))
-            hist_specs.append(
-                {"run_length_cycles": run_length, "repair_hours": repair_hours, "gap_days": gap_days}
-            )
+            hist_specs.append({"run_length_cycles": run_length, "repair_hours": repair_hours, "gap_days": gap_days})
 
         gap_before_current = int(rng.integers(gap_min, gap_max + 1))
 

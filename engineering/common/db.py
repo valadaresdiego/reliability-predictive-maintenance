@@ -10,6 +10,7 @@ Como o Airflow 2.9.x trava o SQLAlchemy em 1.4.x, essa combinação quebra
 sempre que roda dentro do container. SQLAlchemy Core (Table/insert/select) é
 estável entre 1.4 e 2.0 e funciona igual nos dois ambientes.
 """
+
 import uuid
 
 import pandas as pd

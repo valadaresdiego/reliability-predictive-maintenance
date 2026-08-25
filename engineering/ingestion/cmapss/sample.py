@@ -6,6 +6,7 @@ pequena de cada um esta em data/samples/cmapss_fd004_sample/ com sufixo
 tanto a fixture do pytest quanto o CI precisam copiar a amostra renomeando.
 Esta funcao e o unico lugar onde esse mapeamento existe.
 """
+
 import shutil
 from pathlib import Path
 

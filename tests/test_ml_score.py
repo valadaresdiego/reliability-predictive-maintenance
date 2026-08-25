@@ -8,6 +8,7 @@ grao de saida: um erro de junção (`merge`) ou de agrupamento por unidade nao
 levanta excecao, so embaralha ou perde linhas em silencio, e a tabela que sai
 daqui alimenta `mart_asset_health` sem checagem humana no meio.
 """
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -66,9 +67,7 @@ def fleet():
     rng = np.random.default_rng(0)
     modes = {0: np.array([3.0, 3.0, 0.0, 0.0]), 1: np.array([0.0, 0.0, 3.0, 3.0])}
 
-    train_frames = [
-        _life_frame(unit, "train", life=200 + unit, drift=modes[unit % 2], rng=rng) for unit in range(1, 7)
-    ]
+    train_frames = [_life_frame(unit, "train", life=200 + unit, drift=modes[unit % 2], rng=rng) for unit in range(1, 7)]
 
     unit_101 = _truncate(_life_frame(101, "test", life=300, drift=modes[0], rng=rng), observed=50)
     unit_102 = _truncate(_life_frame(102, "test", life=300, drift=modes[0], rng=rng), observed=280)
