@@ -45,11 +45,18 @@ dashboard = [
     "streamlit>=1.44",
     "altair>=5.0",
 ]
-# Fase 5. O copiloto usa o tool runner do SDK (beta), que dispensa escrever
-# o loop agentico a mao. Separado porque painel e ferramentas rodam sem ele:
-# so a chamada ao modelo precisa de rede e credencial.
+# Fase 5. O copiloto roda com modelo ABERTO: Ollama local ou a camada gratuita
+# da Groq. Os dois expoem a mesma interface -- `/v1/chat/completions` no formato
+# OpenAI, com tool calling -- entao o cliente e um so e o que muda e a base_url.
+#
+# O `openai` aqui e o CLIENTE HTTP, nao o provedor: nenhuma chamada vai para a
+# OpenAI. E a unica dependencia porque o formato virou o padrao de fato para
+# endpoints compativeis, e o Ollama o implementa nativamente.
+#
+# Separado do core porque painel, ferramentas e verificacao de aterramento rodam
+# sem ele: so a geracao do texto precisa de modelo.
 copilot = [
-    "anthropic>=1.0",
+    "openai>=1.50",
 ]
 dev = [
     "pytest>=8.0",
@@ -76,7 +83,9 @@ dev = [
     # resposta automatica.
     "streamlit>=1.44",
     "altair>=5.0",
-    "anthropic>=1.0",
+    # Cliente do copiloto. A suite nao faz chamada de rede -- os testes do loop
+    # usam um cliente falso -- mas `providers.criar_cliente` importa daqui.
+    "openai>=1.50",
 ]
 
 [tool.setuptools.packages.find]

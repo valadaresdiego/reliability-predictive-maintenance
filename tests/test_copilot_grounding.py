@@ -52,6 +52,18 @@ class TestNumeroInventadoEPego:
         assert not v.aterrado
         assert [s.valor for s in v.suspeitos] == [83.0]
 
+    def test_digito_trocado_no_meio_do_numero(self) -> None:
+        """O caso real que a execucao contra o qwen2.5:14b produziu.
+
+        O modelo escreveu R$ 28.948.889,27 para um custo de R$ 28.947.889,27 --
+        um digito trocado no meio, R$ 1.000 de erro, em um texto que nao tem
+        nenhuma marca de que algo esta errado. Nenhuma revisao humana pega isso
+        em uma resposta com 23 numeros.
+        """
+        v = grounding.verificar("Custo total de R$ 28.948.889,27.", [{"custo_total": 28947889.269999992}])
+        assert not v.aterrado
+        assert [s.valor for s in v.suspeitos] == [28948889.27]
+
     def test_media_calculada_pelo_modelo_nao_passa(self) -> None:
         """Aritmetica do modelo e exatamente onde erro entra sem aviso."""
         resultados = [{"a": 100.0}, {"b": 200.0}]
@@ -104,6 +116,26 @@ class TestTransformacoesLegitimasPassam:
         """Resultado de ferramenta e fonte confiavel, inclusive dentro de string."""
         v = grounding.verificar("O pico foi em 2026-03.", [{"meses": [{"mes": "2026-03"}]}])
         assert v.aterrado
+
+    def test_milhar_ptbr_arredondado_para_o_inteiro(self) -> None:
+        """Regressao: "R$ 368.001" para uma mediana de 368000,705.
+
+        `_para_float` lia o ponto como separador de MILHAR (368001) enquanto
+        `_casas_decimais` lia como TRES DECIMAIS, e a comparacao exigia
+        368000,705 == 368001,000. O arredondamento correto do modelo virava
+        alarme de numero inventado -- visto ao rodar contra o qwen2.5:14b.
+        """
+        v = grounding.verificar("A mediana dos pares e R$ 368.001.", [{"mediana": 368000.705}])
+        assert v.aterrado, v.resumo
+
+    def test_milhar_com_virgula_tambem(self) -> None:
+        v = grounding.verificar("A mediana e 84,472.", [{"mediana": 84471.615}])
+        assert v.aterrado, v.resumo
+
+    def test_decimal_de_tres_casas_continua_exigindo_precisao(self) -> None:
+        """A correcao acima nao pode transformar 3 decimais em arredondamento livre."""
+        v = grounding.verificar("O fator e 0.705.", [{"fator": 0.9}])
+        assert not v.aterrado
 
 
 class TestDispensados:

@@ -3,11 +3,23 @@
 Pergunta em linguagem natural sobre a frota, respondida com ferramentas sobre os
 marts do dbt. É a página 4 do painel Streamlit.
 
+Roda com **modelo aberto**: Ollama na máquina, ou a camada gratuita da Groq.
+
 ```bash
 pip install -e ".[dashboard,copilot]"
-export ANTHROPIC_API_KEY=...   # ou: ant auth login
+
+# Opção A — local, sem chave e sem custo por token:
+ollama pull qwen2.5:14b
+
+# Opção B — nuvem, camada gratuita:
+export GROQ_API_KEY=...
+
 streamlit run engineering/dashboard/app.py
 ```
+
+O provedor é detectado sozinho, Ollama primeiro. `COPILOT_PROVEDOR=groq` força a
+escolha — e força a *falhar* se ele não estiver disponível, em vez de cair no
+outro em silêncio.
 
 ## A decisão que definiu o resto: não tem RAG
 
@@ -82,56 +94,123 @@ não a da confusão.
 Isso está dito aqui, no docstring do módulo e nos testes, porque um leitor que
 assume a segunda confia demais no resultado.
 
-## Como isto foi verificado sem chave de API
+## A verificação pegou uma invenção real
 
-O ambiente onde o copiloto foi construído não tinha credencial da Anthropic.
-Isso é a mesma situação que tornou o Power BI penoso — e a lição de lá foi
-aplicada no desenho, não sofrida de novo: **a parte que precisa de rede é uma
-função só.**
+Isto não é hipótese. Rodando as quatro perguntas de exemplo contra o
+`qwen2.5:14b` local, na pergunta *"como está a planta BR02 no geral?"* o modelo
+escreveu:
+
+> Custo total: R$ 28.9**48**.889,27
+
+O valor que a ferramenta devolveu foi **R$ 28.9­47.889,27**. Um dígito trocado no
+meio de um número de oito dígitos, R$ 1.000 de diferença, em uma resposta com 23
+números — dos quais os outros 22 estavam certos.
+
+Nada no texto sinaliza o erro. A frase é fluente, a ordem de grandeza é
+plausível, os números ao redor conferem. Nenhuma revisão humana pega isso, e é
+exatamente o modo de falha que torna um copiloto sobre dado numérico perigoso em
+vez de útil. A verificação pegou.
+
+Vale dizer o contrapositivo com a mesma clareza: **essa mesma execução produziu
+dois falsos alarmes**, e eles eram um bug meu, não do modelo. `R$ 368.001` para
+uma mediana de `368000,705` é arredondamento legítimo, mas `_para_float` lia o
+ponto como separador de milhar (368001) enquanto `_casas_decimais` lia como três
+decimais — as duas funções discordavam sobre o mesmo texto, e a comparação
+exigia igualdade impossível. Corrigido, com teste de regressão.
+
+O saldo da execução real: **1 invenção pega, 2 falsos positivos corrigidos**. É
+mais informação do que qualquer quantidade de teste com cliente falso daria.
+
+## Modelo aberto muda o desenho, não só o provedor
+
+`qwen2.5:14b` não é um modelo de fronteira, e a diferença aparece no protocolo,
+não só na qualidade do texto. Ele erra tool call de maneiras que um modelo grande
+não erra. O loop em [`agent.py`](../engineering/copilot/agent.py) tem quatro
+defesas, e **nenhuma pode levantar exceção** — cada falha volta ao modelo como
+texto de erro que ele consegue corrigir na iteração seguinte:
+
+| Falha do modelo | O que o loop faz |
+|---|---|
+| `arguments` com JSON malformado | devolve o erro de parsing e pede JSON correto |
+| Nome de ferramenta inexistente | devolve a lista das que existem |
+| Argumento com nome errado (`plant` em vez de `plant_code`) | devolve o `TypeError` |
+| Repetir a mesma chamada em laço | não reexecuta; avisa que o resultado anterior vale |
+
+A quarta é a que mais importa na prática: sem ela, o modelo gasta o teto de
+iterações repetindo `resumo_da_frota()` e termina sem responder. Repare que ela
+ainda assim **devolve um `role: tool`** para a chamada repetida — toda tool call
+precisa de resposta com o mesmo `tool_call_id`, ou a requisição seguinte é
+rejeitada.
+
+Há ainda uma armadilha fora do loop, em
+[`providers.py`](../engineering/copilot/providers.py): **um modelo sem tool
+calling não devolve erro ao receber `tools`** — ele ignora o parâmetro e responde
+de cabeça. É o pior resultado possível aqui, porque parece sucesso: texto
+fluente, nenhuma chamada, todo número inventado. Por isso a seleção automática lê
+as capacidades em `/api/tags` e só escolhe modelo que declare `tools`.
+
+### Configuração
+
+- **Temperatura 0.** A resposta é sobre número de operação industrial; variar a
+  formulação não tem valor, e temperatura alta aumenta invenção de número.
+- **Teto de 8 iterações**, e na penúltima o loop manda um pedido de fechamento
+  **sem as ferramentas na requisição** — é o jeito portável de garantir que a
+  última resposta venha em texto em vez de mais uma tool call.
+- **O laço é escrito à mão.** O SDK da Anthropic tem um `tool_runner`; o cliente
+  OpenAI não tem equivalente. Acabou sendo a decisão certa por outro motivo: as
+  quatro defesas acima não caberiam dentro de um runner pronto.
+
+### O que a troca de provedor NÃO tocou
+
+`tools.py` e `grounding.py` saíram intactos da migração — nem um caractere. Os
+47 testes desses dois módulos passaram sem edição. Isso não é sorte: é a
+evidência de que o provedor estava mesmo isolado atrás de uma costura, e não
+espalhado pelo subsistema.
+
+O que mudou foi só o que devia: `agent.py` (o laço), `providers.py` (novo) e
+`schema.py` (novo — o SDK da Anthropic gerava o JSON Schema das ferramentas por
+decorador; sem ele, é preciso montá-lo a partir da assinatura e do docstring).
+
+## Como isto é verificado
 
 | Camada | Como é verificada | Testes |
 |---|---|---|
 | Ferramentas | dados sintéticos + execução contra o Supabase real | 17 |
-| Verificação de aterramento | Python puro, sem I/O | 30 |
-| Loop do agente | cliente falso que imita o tool runner | 13 |
-| Chamada ao modelo | **não verificada** — exige credencial | — |
+| Verificação de aterramento | Python puro, sem I/O | 34 |
+| Geração de schema | assinaturas reais de `tools.py` | 17 |
+| Seleção de provedor | `/api/tags` substituído, sem rede | 15 |
+| Loop do agente | cliente falso no formato OpenAI | 25 |
+| Ponta a ponta | **`qwen2.5:14b` real, 4 perguntas** | manual |
 
-Os testes do loop cobrem o que importa: se ele junta os resultados, se roda a
-verificação, se para no teto de iterações, se sinaliza número inventado. O que
-resta sem cobertura é a chamada HTTP em si.
-
-Dois bugs saíram desses testes, e nenhum levantaria exceção em produção:
+Três bugs saíram desses testes, e **nenhum levantaria exceção em produção**:
 
 - **`2024` era lido como `202` + `4`.** O regex de número tinha `*` onde
   precisava de `+` no grupo de milhar, então a primeira alternativa casava três
   dígitos e sobrava um dígito solto — um número fantasma sem origem, que
   dispararia falso alarme em qualquer resposta que citasse um ano.
-- **`Decimal` do Postgres não serializa em JSON.** Quebraria a chamada de API
-  *depois* de o modelo já ter decidido chamar a ferramenta.
+- **`_casas_decimais` discordava de `_para_float`** sobre `368.001` (ver acima).
+- **Todo tipo de parâmetro virava `"string"` no schema.** `tools.py` usa
+  `from __future__ import annotations`, então `inspect.signature` devolve a
+  anotação como texto — inclusive `limite: int`, que o modelo passaria entre
+  aspas. Corrigido com `eval_str=True`.
 
-## Modelo e configuração
-
-`claude-opus-5`, com pensamento adaptativo (`thinking: {"type": "adaptive"}`).
-Adaptativo porque uma pergunta pode exigir ferramentas encadeadas — *"compare o
-pior ativo da BR02 com os pares dele"* precisa de fila → consulta → comparação —
-e o modelo precisa planejar a sequência antes de começar.
-
-`budget_tokens` **não** é usado: foi removido nos modelos atuais e enviá-lo
-devolve 400. Há teste fixando isso.
-
-O loop usa o tool runner do SDK em vez de um laço manual: ele já faz
-requisição → execução → repetição, e escrever isso à mão seria reimplementar
-biblioteca. Teto de 8 iterações — sem ele, um modelo em laço consumiria o
-orçamento em silêncio.
+O `additionalProperties: false` no schema é da mesma família: sem ele, o modelo
+inventa `plant` em vez de `plant_code` e o sintoma é um filtro que não filtrou.
 
 ## Limitações
 
 - **A verificação de aterramento não cobre uso trocado de número** (ver acima).
 - **Não há avaliação sistemática.** Não existe conjunto de perguntas com
-  resposta esperada, nem juiz calibrado contra rótulos humanos. O próximo passo
-  natural da fase é esse, e sem ele "o copiloto responde bem" é impressão, não
-  medida.
+  resposta esperada, nem juiz calibrado contra rótulos humanos. A execução das 4
+  perguntas acima é evidência, não medida — e com modelo pequeno a taxa de
+  invenção é justamente o número que mais valeria medir. É o próximo passo
+  natural da fase.
+- **Modelo local é lento.** ~60–90 s por pergunta com `qwen2.5:14b` nesta
+  máquina, para 2 iterações. A Groq responde em segundos; a escolha é entre
+  latência e o dado de operação não sair da rede.
 - **A conversa não tem memória entre sessões.** O histórico vive no
   `session_state` do Streamlit e some ao recarregar.
-- **Sem controle de custo por sessão.** Cada pergunta é uma chamada nova, e não
-  há orçamento nem limite de gasto configurado.
+- **A qualidade da resposta depende do modelo.** As ferramentas e a verificação
+  são as mesmas; o que varia é o texto e a frequência de invenção. Trocar de
+  modelo é mudar uma variável de ambiente, e o veredito de aterramento continua
+  medindo a diferença.

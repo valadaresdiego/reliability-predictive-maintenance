@@ -18,8 +18,8 @@ Mais do que um modelo de Machine Learning, o objetivo é demonstrar a capacidade
 1. **Engenharia de Dados** — pipelines de ingestão, transformação e modelagem (Python, Supabase/Postgres, dbt, Airflow).
 2. **Analytics de Confiabilidade** — MTBF, MTTR, disponibilidade, taxa de falha, custos.
 3. **Ciência de Dados** — predição de RUL, detecção de anomalia e agrupamento de modos de falha sobre as séries de sensores. *(ver [docs/phase3-ml.md](docs/phase3-ml.md) e [docs/phase3-anomaly.md](docs/phase3-anomaly.md))*
-4. **Disponibilização** — `mart_asset_health` (fila de manutenção priorizada), API de consulta e predição, registry compartilhado do MLflow, dashboards Power BI. *(Fase atual — ver [docs/phase4-serving.md](docs/phase4-serving.md))*
-5. **IA Generativa** — copiloto de manutenção com RAG.
+4. **Disponibilização** — `mart_asset_health` (fila de manutenção priorizada), API de consulta e predição, registry compartilhado do MLflow, painel Streamlit e relatório Power BI. *(ver [docs/phase4-serving.md](docs/phase4-serving.md))*
+5. **IA Generativa** — copiloto de manutenção: pergunta em linguagem natural respondida com ferramentas sobre os marts, rodando em modelo aberto (Ollama local ou Groq). **Sem RAG, e a razão está documentada** — as notas de manutenção têm 51.702 registros e apenas 4 descrições distintas. A garantia central é outra: todo número da resposta é verificado mecanicamente contra os resultados das ferramentas. *(Fase atual — ver [docs/phase5-copilot.md](docs/phase5-copilot.md))*
 
 ## Fontes de dados
 

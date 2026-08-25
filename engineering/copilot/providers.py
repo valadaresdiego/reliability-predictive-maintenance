@@ -1,0 +1,182 @@
+"""De onde vem o modelo: Ollama local ou Groq (camada gratuita).
+
+Os dois expoem a MESMA interface -- `/v1/chat/completions` no formato OpenAI,
+com tool calling -- entao o copiloto fala com um cliente so e o que muda e a
+`base_url`. Nao ha `if provedor == ...` espalhado pelo agente: a escolha acontece
+uma vez, aqui, e vira um objeto.
+
+## Por que estes dois
+
+Ollama roda o modelo na maquina: sem chave, sem custo por token, sem dado da
+frota saindo da rede -- o que importa quando o dado e de operacao industrial.
+Groq roda modelo aberto em nuvem com camada gratuita, e serve para quem clona o
+repositorio e nao quer baixar 9 GB de peso.
+
+A ordem de deteccao reflete isso: Ollama primeiro se o servidor local responder,
+Groq como alternativa. `COPILOT_PROVEDOR=groq` forca a escolha.
+
+## A armadilha: modelo sem tool calling
+
+Um modelo que nao suporta ferramentas nao devolve erro quando recebe `tools` --
+ele **ignora o parametro e responde de cabeca**, que e exatamente o pior
+resultado possivel aqui: texto fluente, numero inventado, nenhuma chamada. Por
+isso `_modelo_ollama_com_ferramentas` le as capacidades em `/api/tags` e so
+escolhe automaticamente um modelo que declare `tools`.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+from typing import Any
+
+OLLAMA_URL_PADRAO = "http://localhost:11434"
+GROQ_URL = "https://api.groq.com/openai/v1"
+
+# Camada gratuita da Groq. Suporta tool calling; e a escolha padrao da
+# documentacao deles para uso agentico.
+GROQ_MODELO_PADRAO = "llama-3.3-70b-versatile"
+
+# Modelo local pequeno leva dezenas de segundos por turno em CPU, e o loop tem
+# varios turnos. O timeout do cliente OpenAI e por requisicao, nao por loop.
+TIMEOUT_OLLAMA = 300.0
+TIMEOUT_GROQ = 60.0
+
+
+@dataclass(frozen=True)
+class Provedor:
+    """Um endpoint compativel com OpenAI, ja resolvido para uso."""
+
+    nome: str
+    base_url: str
+    api_key: str
+    modelo: str
+    timeout: float
+
+    @property
+    def local(self) -> bool:
+        return self.nome == "ollama"
+
+    def descricao(self) -> str:
+        onde = "local" if self.local else "nuvem"
+        return f"{self.nome} ({onde}): {self.modelo}"
+
+
+class ProvedorIndisponivel(RuntimeError):
+    """Nem Ollama responde, nem ha chave da Groq."""
+
+
+def _base_ollama() -> str:
+    return os.environ.get("OLLAMA_HOST", OLLAMA_URL_PADRAO).rstrip("/")
+
+
+def _tags_do_ollama(timeout: float = 2.0) -> list[dict[str, Any]] | None:
+    """Modelos instalados no Ollama local, ou None se o servidor nao responde.
+
+    Timeout curto de proposito: isto roda na deteccao, e o custo de esperar por
+    um servidor que nao existe recai sobre quem so quer usar a Groq.
+    """
+    try:
+        with urllib.request.urlopen(f"{_base_ollama()}/api/tags", timeout=timeout) as resposta:
+            return json.loads(resposta.read()).get("models", [])
+    except (urllib.error.URLError, OSError, json.JSONDecodeError, TimeoutError):
+        return None
+
+
+def _modelo_ollama_com_ferramentas(modelos: list[dict[str, Any]]) -> str | None:
+    """Primeiro modelo instalado que declara a capacidade `tools`.
+
+    Modelo sem `tools` ignora o parametro e responde de cabeca -- o modo de
+    falha mais perigoso deste projeto, porque parece sucesso.
+    """
+    for modelo in modelos:
+        if "tools" in (modelo.get("capabilities") or []):
+            return modelo.get("name")
+    return None
+
+
+def ollama(modelo: str | None = None) -> Provedor | None:
+    """Provedor Ollama local, ou None se o servidor nao responde.
+
+    O `api_key` e um placeholder: o Ollama nao autentica, mas o cliente OpenAI
+    exige que o campo exista.
+    """
+    modelos = _tags_do_ollama()
+    if modelos is None:
+        return None
+
+    escolhido = modelo or os.environ.get("OLLAMA_MODELO") or _modelo_ollama_com_ferramentas(modelos)
+    if not escolhido:
+        return None
+
+    return Provedor(
+        nome="ollama",
+        base_url=f"{_base_ollama()}/v1",
+        api_key="ollama",
+        modelo=escolhido,
+        timeout=TIMEOUT_OLLAMA,
+    )
+
+
+def groq(modelo: str | None = None) -> Provedor | None:
+    """Provedor Groq, ou None se `GROQ_API_KEY` nao esta no ambiente."""
+    chave = os.environ.get("GROQ_API_KEY")
+    if not chave:
+        return None
+    return Provedor(
+        nome="groq",
+        base_url=GROQ_URL,
+        api_key=chave,
+        modelo=modelo or os.environ.get("GROQ_MODELO") or GROQ_MODELO_PADRAO,
+        timeout=TIMEOUT_GROQ,
+    )
+
+
+def detectar() -> Provedor:
+    """Escolhe o provedor disponivel. Ollama primeiro; Groq como alternativa.
+
+    `COPILOT_PROVEDOR=ollama|groq` forca a escolha e faz a indisponibilidade
+    virar erro em vez de silenciosamente cair no outro -- que e o que se quer em
+    teste e em demonstracao.
+    """
+    forcado = (os.environ.get("COPILOT_PROVEDOR") or "").strip().lower()
+    if forcado == "ollama":
+        if (p := ollama()) is None:
+            raise ProvedorIndisponivel(
+                f"COPILOT_PROVEDOR=ollama, mas nenhum modelo com tool calling em {_base_ollama()}. "
+                "Rode `ollama serve` e `ollama pull qwen2.5:14b`."
+            )
+        return p
+    if forcado == "groq":
+        if (p := groq()) is None:
+            raise ProvedorIndisponivel("COPILOT_PROVEDOR=groq, mas GROQ_API_KEY nao esta definida.")
+        return p
+    if forcado:
+        raise ProvedorIndisponivel(f"COPILOT_PROVEDOR={forcado!r} nao e reconhecido. Use 'ollama' ou 'groq'.")
+
+    for tentativa in (ollama, groq):
+        if (p := tentativa()) is not None:
+            return p
+
+    raise ProvedorIndisponivel(
+        "Nenhum provedor disponivel. Suba o Ollama com um modelo que suporte ferramentas "
+        "(`ollama pull qwen2.5:14b`) ou defina GROQ_API_KEY."
+    )
+
+
+def disponivel() -> Provedor | None:
+    """Como `detectar`, mas devolve None em vez de levantar. Para a UI."""
+    try:
+        return detectar()
+    except ProvedorIndisponivel:
+        return None
+
+
+def criar_cliente(provedor: Provedor):
+    """Cliente OpenAI apontado para o provedor. Importa `openai` so aqui."""
+    from openai import OpenAI
+
+    return OpenAI(base_url=provedor.base_url, api_key=provedor.api_key, timeout=provedor.timeout)

@@ -19,7 +19,7 @@ if str(_RAIZ) not in sys.path:
 
 import streamlit as st  # noqa: E402
 
-from engineering.copilot import agent  # noqa: E402
+from engineering.copilot import agent, providers  # noqa: E402
 from engineering.dashboard.ui import configurar_pagina  # noqa: E402
 
 configurar_pagina("Copiloto")
@@ -32,12 +32,6 @@ EXEMPLOS = [
     "Compare a planta BR02 com a frota inteira",
     "Qual ativo de alta criticidade tem o pior MTBF?",
 ]
-
-
-def _credenciais_ausentes() -> bool:
-    import os
-
-    return not (os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
 
 
 def _render_resposta(resposta: agent.Resposta) -> None:
@@ -63,7 +57,7 @@ def _render_resposta(resposta: agent.Resposta) -> None:
         st.caption(
             "O modelo nao calcula nada: ele escolhe a ferramenta, le o resultado e "
             "escreve a explicacao. Toda consulta le os mesmos marts do dbt que as "
-            "outras paginas."
+            f"outras paginas. Respondido por `{resposta.modelo}` via {resposta.provedor}."
         )
 
 
@@ -75,15 +69,22 @@ def main() -> None:
         "prometido."
     )
 
-    if _credenciais_ausentes():
+    provedor = providers.disponivel()
+    if provedor is None:
         st.error(
-            "**Credencial da API da Anthropic nao encontrada.** Defina "
-            "`ANTHROPIC_API_KEY` no ambiente (ou rode `ant auth login`) e recarregue "
-            "a pagina.\n\n"
-            "As ferramentas e a verificacao de aterramento funcionam sem isso e sao "
-            "cobertas por testes; o que falta e a chamada ao modelo."
+            "**Nenhum modelo disponivel.** O copiloto roda com modelo aberto, local "
+            "ou na camada gratuita da Groq:\n\n"
+            "- **Local:** instale o [Ollama](https://ollama.com), rode "
+            "`ollama pull qwen2.5:14b` e recarregue. Precisa ser um modelo com "
+            "suporte a ferramentas -- sem isso ele ignora as consultas e responde "
+            "de cabeca.\n"
+            "- **Nuvem:** defina `GROQ_API_KEY` no ambiente.\n\n"
+            "As ferramentas e a verificacao de aterramento funcionam sem modelo "
+            "nenhum e sao cobertas por testes; o que falta e so a geracao do texto."
         )
         st.stop()
+
+    st.caption(f":material/memory: Modelo: **{provedor.modelo}** ({provedor.nome})")
 
     historico = st.session_state.setdefault(CHAVE_HISTORICO, [])
 
@@ -107,7 +108,8 @@ def main() -> None:
     with st.chat_message("user"):
         st.markdown(pergunta)
 
-    with st.chat_message("assistant"), st.spinner("Consultando os marts..."):
+    espera = "Consultando os marts... (modelo local leva ~1 min por pergunta)" if provedor.local else "Consultando..."
+    with st.chat_message("assistant"), st.spinner(espera):
         try:
             # Historico so com os turnos de texto: os blocos de ferramenta ficam
             # dentro do runner de cada chamada.
@@ -115,7 +117,7 @@ def main() -> None:
                 {"role": t["papel"], "content": t["texto"] if t["papel"] == "user" else t["resposta"].texto}
                 for t in historico[:-1]
             ]
-            resposta = agent.responder(pergunta, historico=anteriores)
+            resposta = agent.responder(pergunta, historico=anteriores, provedor=provedor)
         except Exception as erro:  # noqa: BLE001 - a mensagem tem que chegar ao usuario
             st.error(f"A consulta falhou: {erro}")
             historico.pop()

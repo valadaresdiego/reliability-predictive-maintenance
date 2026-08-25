@@ -172,12 +172,29 @@ def extrair_numeros_de(valor: Any) -> set[float]:
 
 
 def _casas_decimais(texto: str) -> int:
-    for separador in (",", "."):
-        if separador in texto:
-            parte = texto.rsplit(separador, 1)[1]
-            if parte.isdigit() and len(parte) <= 6:
-                return len(parte)
-    return 0
+    """Quantas casas decimais o texto usou -- zero se o separador for de milhar.
+
+    Espelha `_para_float` de proposito: as duas tem que concordar sobre qual
+    separador e decimal, ou a verificacao se contradiz. Foi o que aconteceu em
+    "R$ 368.001" (mediana 368000,705): `_para_float` leu milhar e devolveu
+    368001, `_casas_decimais` leu tres decimais, e o arredondamento correto do
+    modelo virou falso alarme de numero inventado.
+    """
+    t = texto.strip()
+    tem_virgula, tem_ponto = "," in t, "." in t
+
+    if tem_virgula and tem_ponto:
+        decimal = "," if t.rfind(",") > t.rfind(".") else "."
+    elif tem_virgula or tem_ponto:
+        decimal = "," if tem_virgula else "."
+        # Grupos de exatamente 3 digitos apos cada separador: milhar, nao decimal.
+        if re.fullmatch(rf"-?\d{{1,3}}(?:\{decimal}\d{{3}})+", t):
+            return 0
+    else:
+        return 0
+
+    parte = t.rsplit(decimal, 1)[1]
+    return len(parte) if parte.isdigit() and len(parte) <= 6 else 0
 
 
 def _escala_no_contexto(contexto: str) -> list[int]:

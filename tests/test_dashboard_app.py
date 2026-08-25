@@ -16,6 +16,7 @@ import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from engineering.copilot import providers
 from engineering.dashboard import data, kpi, ui
 
 RAIZ_PAINEL = "engineering/dashboard"
@@ -25,7 +26,8 @@ N_ATIVOS = 12
 PAGINA_FILA = f"{RAIZ_PAINEL}/app.py"
 PAGINA_CONFIABILIDADE = f"{RAIZ_PAINEL}/pages/2_Confiabilidade.py"
 PAGINA_CUSTOS = f"{RAIZ_PAINEL}/pages/3_Custos.py"
-PAGINAS = [PAGINA_FILA, PAGINA_CONFIABILIDADE, PAGINA_CUSTOS]
+PAGINA_COPILOTO = f"{RAIZ_PAINEL}/pages/4_Copiloto.py"
+PAGINAS = [PAGINA_FILA, PAGINA_CONFIABILIDADE, PAGINA_CUSTOS, PAGINA_COPILOTO]
 
 
 def _cadastro(n: int = N_ATIVOS) -> pd.DataFrame:
@@ -165,6 +167,17 @@ def _dados_sinteticos(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(data, "custo_por_elemento", _custos)
 
 
+@pytest.fixture(autouse=True)
+def _sem_provedor_de_modelo(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A suite nunca fala com Ollama nem com a Groq.
+
+    Sem isto, a pagina do copiloto renderizaria diferente conforme a maquina de
+    quem roda o teste ja tem um Ollama no ar -- e o resultado dependeria do
+    ambiente em vez do codigo.
+    """
+    monkeypatch.setattr(providers, "disponivel", lambda: None)
+
+
 @pytest.mark.parametrize("pagina", PAGINAS)
 def test_pagina_roda_sem_excecao(pagina: str) -> None:
     app = AppTest.from_file(pagina, default_timeout=TEMPO_LIMITE).run()
@@ -176,6 +189,39 @@ def test_pagina_inicial_mostra_indicadores_e_fila() -> None:
     rotulos = {m.label for m in app.metric}
     assert {"Ativos em operacao", "Ativos em P1"} <= rotulos
     assert len(app.dataframe) >= 1
+
+
+class TestPaginaDoCopiloto:
+    """A pagina tem dois estados, e os dois precisam abrir sem excecao.
+
+    Antes da troca para modelo aberto ela nem entrava nesta suite: dependia de
+    uma credencial que o ambiente de teste nao tem. Com Ollama/Groq o estado
+    "sem provedor" virou um caminho normal da UI, entao da para exercitar os
+    dois.
+    """
+
+    def test_sem_provedor_explica_como_instalar(self) -> None:
+        app = AppTest.from_file(PAGINA_COPILOTO, default_timeout=TEMPO_LIMITE).run()
+        assert not app.exception, [e.value for e in app.exception]
+
+        avisos = " ".join(e.value for e in app.error)
+        assert "ollama pull" in avisos
+        assert "GROQ_API_KEY" in avisos
+
+    def test_com_provedor_mostra_o_modelo_e_o_campo_de_pergunta(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        provedor = providers.Provedor("ollama", "http://x/v1", "k", "qwen2.5:14b", 30.0)
+        monkeypatch.setattr(providers, "disponivel", lambda: provedor)
+
+        app = AppTest.from_file(PAGINA_COPILOTO, default_timeout=TEMPO_LIMITE).run()
+        assert not app.exception, [e.value for e in app.exception]
+        assert not app.error
+
+        # Qual modelo respondeu e parte da resposta, nao rodape: com modelo
+        # aberto a qualidade varia por modelo, e o leitor precisa saber qual.
+        assert any("qwen2.5:14b" in c.value for c in app.caption)
+        assert app.chat_input
 
 
 def test_filtro_sem_resultado_avisa_em_vez_de_quebrar() -> None:

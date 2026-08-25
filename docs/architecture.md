@@ -6,9 +6,9 @@
 |---|---|---|
 | 1 | Engenharia de Dados | Ingestão do C-MAPSS + geração de dados sintéticos (6 datasets, incl. histórico multi-falha) + modelagem dbt (staging/intermediate/marts mínimas) + orquestração Airflow. |
 | 2 | Analytics de Confiabilidade | Marts dbt de KPIs: MTBF, MTTR, disponibilidade, taxa de falha, custo por hora de parada, por ativo/segmento/mês, e breakdown de custo por elemento FI/CO. |
-| 3 | Ciência de Dados | Predição de RUL sobre as séries de sensores: features em dbt, treino em `engineering/ml/`, rastreamento e registro no MLflow. Ver [phase3-ml.md](phase3-ml.md). **Fase atual.** |
-| 4 | Disponibilização | Dashboards Power BI, API de predição, registro de modelos versionados. |
-| 5 | IA Generativa | Copiloto de manutenção com RAG (documentação técnica + KPIs/sinais estruturados). |
+| 3 | Ciência de Dados | Predição de RUL sobre as séries de sensores: features em dbt, treino em `engineering/ml/`, rastreamento e registro no MLflow. Ver [phase3-ml.md](phase3-ml.md). |
+| 4 | Disponibilização | Painel Streamlit (camada principal), relatório Power BI, API de predição, registro de modelos versionados. Ver [phase4-serving.md](phase4-serving.md). |
+| 5 | IA Generativa | Copiloto de manutenção sobre os marts, em modelo aberto (Ollama local ou Groq). Ferramentas em vez de SQL gerado, e verificação mecânica de que todo número citado veio de uma consulta. Sem RAG — ver [phase5-copilot.md](phase5-copilot.md). **Fase atual.** |
 
 Cada fase consome exclusivamente os artefatos publicados pela fase anterior (marts dbt, modelos versionados) — nunca lê diretamente o schema `raw` de outra fase.
 
