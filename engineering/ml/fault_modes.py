@@ -56,6 +56,7 @@ operacional dominante, eles nao sao modos de falha -- sao regime disfarcado.
 Uso:
     python -m engineering.ml.fault_modes
 """
+
 import argparse
 from dataclasses import dataclass, field
 
@@ -227,9 +228,10 @@ def _regime_confound(train: pd.DataFrame, labels: pd.Series) -> pd.DataFrame:
     para a frota inteira -- um contra-teste que nunca acusaria nada.
     """
     exposure = (
-        train.groupby(["unit_number", "operating_regime"]).size().unstack(fill_value=0).pipe(
-            lambda df: df.div(df.sum(axis=1), axis=0)
-        )
+        train.groupby(["unit_number", "operating_regime"])
+        .size()
+        .unstack(fill_value=0)
+        .pipe(lambda df: df.div(df.sum(axis=1), axis=0))
     )
     by_cluster = exposure.reindex(labels.index).groupby(labels).mean().T
     by_cluster.columns = [f"c{c}" for c in by_cluster.columns]
@@ -252,9 +254,7 @@ def _k_relationship(X: np.ndarray, reference: np.ndarray, best_k: int, k: int) -
         return None
     fine = _fit_kmeans(X, best_k).labels_
     purities = [
-        pd.Series(reference[fine == c]).value_counts(normalize=True).iloc[0]
-        for c in range(best_k)
-        if (fine == c).any()
+        pd.Series(reference[fine == c]).value_counts(normalize=True).iloc[0] for c in range(best_k) if (fine == c).any()
     ]
     return float(min(purities))
 

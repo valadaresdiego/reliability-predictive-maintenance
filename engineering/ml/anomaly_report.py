@@ -6,6 +6,7 @@ seria transcrita a mao. A recomendacao tambem e gerada, e nao escrita, porque
 ela depende de qual detector cabe no orcamento de falso alarme -- o que pode
 mudar a cada execucao.
 """
+
 import pandas as pd
 
 from engineering.common.config import REPO_ROOT

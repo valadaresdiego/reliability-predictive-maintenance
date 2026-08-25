@@ -45,6 +45,7 @@ Uso:
     python -m engineering.ml.anomaly
     python -m engineering.ml.anomaly --detector mahalanobis
 """
+
 import argparse
 from dataclasses import dataclass
 
@@ -186,9 +187,9 @@ class IsolationForestDetector:
     def fit(self, X: np.ndarray) -> "IsolationForestDetector":
         from sklearn.ensemble import IsolationForest
 
-        self._model = IsolationForest(
-            n_estimators=200, contamination="auto", random_state=RANDOM_STATE, n_jobs=-1
-        ).fit(X)
+        self._model = IsolationForest(n_estimators=200, contamination="auto", random_state=RANDOM_STATE, n_jobs=-1).fit(
+            X
+        )
         return self
 
     def score(self, X: np.ndarray) -> np.ndarray:
@@ -308,9 +309,7 @@ def evaluate_detector(
     groups = ordered["unit_number"].to_numpy()
 
     folds = []
-    for fold, (fit_idx, eval_idx) in enumerate(
-        GroupKFold(n_splits=N_SPLITS).split(ordered, groups=groups), 1
-    ):
+    for fold, (fit_idx, eval_idx) in enumerate(GroupKFold(n_splits=N_SPLITS).split(ordered, groups=groups), 1):
         m = _fold_metrics(detector, ordered.iloc[fit_idx], ordered.iloc[eval_idx], features, rule)
         folds.append(m)
         logger.info(

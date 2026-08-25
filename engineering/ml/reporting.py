@@ -10,6 +10,7 @@ Cada analise (RUL, deteccao de anomalia, modos de falha) tem seu proprio modulo
 de relatorio, mas todas precisam das mesmas tres coisas: formatacao pt-BR, o
 commit em que os numeros foram produzidos e uma tabela markdown.
 """
+
 import subprocess
 from datetime import UTC, datetime
 from pathlib import Path

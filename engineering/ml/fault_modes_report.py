@@ -5,6 +5,7 @@ particao ficar instavel, o relatorio precisa dizer isso em vez de repetir uma
 conclusao favoravel escrita a mao em outro dia. E o unico jeito de o artefato
 continuar confiavel quando os dados ou os parametros mudarem.
 """
+
 import pandas as pd
 
 from engineering.common.config import REPO_ROOT
@@ -257,8 +258,7 @@ RUL e verificar se um dos modos e sistematicamente mais dificil de prever.
 def write_fault_modes_report(r: ClusteringResult, train: pd.DataFrame):
     sizes = ", ".join(f"c{c}={n}" for c, n in r.cluster_sizes.items())
     run_length_rows = "\n".join(
-        f"| {c} | {r.cluster_sizes[c]} | {ptbr(r.run_length_by_cluster[c], 0)} |"
-        for c in r.cluster_sizes.index
+        f"| {c} | {r.cluster_sizes[c]} | {ptbr(r.run_length_by_cluster[c], 0)} |" for c in r.cluster_sizes.index
     )
 
     ctx = {
@@ -269,8 +269,7 @@ def write_fault_modes_report(r: ClusteringResult, train: pd.DataFrame):
         "cluster_sizes": sizes,
         "run_length_rows": run_length_rows,
         "null_reference": (
-            f"nulo de nuvem unica: media {ptbr(r.null_silhouette_mean, 3)}, "
-            f"p95 {ptbr(r.null_silhouette_p95, 3)}"
+            f"nulo de nuvem unica: media {ptbr(r.null_silhouette_mean, 3)}, p95 {ptbr(r.null_silhouette_p95, 3)}"
         ),
     }
 

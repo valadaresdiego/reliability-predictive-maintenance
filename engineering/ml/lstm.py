@@ -8,6 +8,7 @@ Nao usa `torch.nn.Module` diretamente na API publica de proposito: quem chama
 so precisa de fit/predict, e manter o modulo interno permite serializar o
 wrapper inteiro no MLflow.
 """
+
 import numpy as np
 import torch
 from torch import nn
@@ -114,9 +115,7 @@ class LstmRulRegressor:
 
         train_idx, val_idx = self._split_validation(X, y, groups)
         loader = DataLoader(
-            TensorDataset(
-                torch.from_numpy(X[train_idx]).float(), torch.from_numpy(y[train_idx]).float()
-            ),
+            TensorDataset(torch.from_numpy(X[train_idx]).float(), torch.from_numpy(y[train_idx]).float()),
             batch_size=self.batch_size,
             shuffle=True,
         )

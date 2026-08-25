@@ -1,4 +1,5 @@
 """Metricas de avaliacao de RUL: RMSE e a funcao de score assimetrica do C-MAPSS."""
+
 import numpy as np
 
 # Constantes da funcao de score definida por Saxena et al. no desafio PHM'08,

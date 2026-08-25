@@ -5,6 +5,7 @@ calcula feature nenhuma -- so le a tabela e monta os splits. Manter a
 engenharia de features fora daqui e o que garante que treino e inferencia
 enxerguem exatamente as mesmas colunas.
 """
+
 from dataclasses import dataclass
 
 import pandas as pd

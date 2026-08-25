@@ -11,6 +11,7 @@ O contrato de avaliacao e o mesmo dos modelos tabulares (ultimo ciclo de cada
 unidade de teste), o que mantem as metricas comparaveis entre as duas
 familias.
 """
+
 from dataclasses import dataclass
 
 import numpy as np
@@ -99,9 +100,9 @@ def build_sequence_dataset(data: RulDataset, length: int = SEQUENCE_LENGTH) -> S
     # O conjunto de teste do RulDataset ja e so o ultimo ciclo de cada unidade,
     # mas a janela precisa dos ciclos ANTERIORES -- que estao no dataframe
     # completo, nao no recorte. Por isso o test_source separado.
-    test_source = data.test_source[
-        data.test_source["unit_number"].isin(data.test["unit_number"])
-    ].sort_values(["unit_number", "time_in_cycles"])
+    test_source = data.test_source[data.test_source["unit_number"].isin(data.test["unit_number"])].sort_values(
+        ["unit_number", "time_in_cycles"]
+    )
 
     X_test, y_test, y_test_capped = [], [], []
     for _, unit_df in test_source.groupby("unit_number", sort=False):
