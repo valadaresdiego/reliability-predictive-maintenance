@@ -11,15 +11,24 @@ pip install -e ".[dashboard,copilot]"
 # Opção A — local, sem chave e sem custo por token:
 ollama pull qwen2.5:14b
 
-# Opção B — nuvem, camada gratuita:
-export GROQ_API_KEY=...
+# Opção B — nuvem, camada gratuita (chave em console.groq.com/keys):
+echo 'GROQ_API_KEY=gsk_...' >> .env
 
 streamlit run engineering/dashboard/app.py
 ```
 
-O provedor é detectado sozinho, Ollama primeiro. `COPILOT_PROVEDOR=groq` força a
-escolha — e força a *falhar* se ele não estiver disponível, em vez de cair no
+Com os dois disponíveis, a página mostra um seletor: a troca não é cosmética —
+local não manda dado de operação para fora e leva ~1 min por pergunta; a Groq
+responde em segundos e manda. `COPILOT_PROVEDOR=groq` força a escolha fora da
+interface, e força a *falhar* se ele não estiver disponível, em vez de cair no
 outro em silêncio.
+
+O modelo padrão da Groq é `openai/gpt-oss-120b` — apesar do prefixo, é modelo
+**aberto** (peso liberado) rodando na infra deles; nenhuma chamada vai para a
+OpenAI. O catálogo da Groq muda: o padrão anterior deste projeto foi aposentado
+e passou a devolver 404. Quando isso acontece, o painel pergunta à própria Groq
+quais modelos a conta enxerga e lista, em vez de mandar procurar na
+documentação.
 
 ## A decisão que definiu o resto: não tem RAG
 
@@ -94,6 +103,40 @@ não a da confusão.
 Isso está dito aqui, no docstring do módulo e nos testes, porque um leitor que
 assume a segunda confia demais no resultado.
 
+## Dois modelos, o mesmo conjunto de perguntas
+
+As quatro perguntas de exemplo, rodadas contra os dois provedores. O veredito de
+aterramento é a métrica — é o único número aqui que não depende de opinião.
+
+| | `qwen2.5:14b` (Ollama, local) | `openai/gpt-oss-120b` (Groq, nuvem) |
+|---|---|---|
+| Latência por pergunta | 56–93 s | 6,7–21,9 s |
+| Estado do ativo | 2/2 aterrado | 1/1 aterrado |
+| Fila priorizada | 15/15 aterrado | 24/24 aterrado |
+| Resumo da planta | **1/23 sem origem** | **1/42 sem origem** |
+| Comparação com pares | 19/19 aterrado | 22/22 aterrado |
+
+Os dois falharam na mesma pergunta, **por motivos diferentes** — e a distinção é
+o ponto:
+
+- O `qwen2.5:14b` escreveu `R$ 28.9​48.889,27` para um custo de
+  `R$ 28.9​47.889,27`. **Invenção**: um dígito trocado, sem nada no texto que
+  denuncie.
+- O `gpt-oss-120b` acertou esse mesmo custo, mas escreveu *"MTTR de 35 h mostra
+  que o reparo leva cerca de 1,5 dia útil"*. **Aritmética própria**: 35,43 ÷ 24.
+  O número não veio de ferramenta nenhuma.
+
+O segundo caso não é alucinação — a conta está certa. É cálculo não autorizado,
+e a verificação o marca de propósito: divisão, soma, média e porcentagem feitas
+pelo modelo são exatamente onde erro entra sem aviso, então ficam de fora da
+lista de transformações legítimas. Um leitor que vê `1,5` marcado e confere que
+a conta procede aprendeu algo sobre a resposta; um leitor que nunca vê a marca
+não tem como saber qual número foi lido e qual foi calculado.
+
+O modelo maior é melhor no que se esperaria — nenhuma invenção, texto mais
+organizado, 3 a 5 vezes mais rápido. O que não muda entre os dois: as
+ferramentas, os números que elas devolvem, e a verificação.
+
 ## A verificação pegou uma invenção real
 
 Isto não é hipótese. Rodando as quatro perguntas de exemplo contra o
@@ -120,6 +163,30 @@ exigia igualdade impossível. Corrigido, com teste de regressão.
 
 O saldo da execução real: **1 invenção pega, 2 falsos positivos corrigidos**. É
 mais informação do que qualquer quantidade de teste com cliente falso daria.
+
+### Trocar de modelo encontrou mais três
+
+Rodar o mesmo conjunto contra o `gpt-oss-120b` expôs bugs que o `qwen2.5:14b`
+nunca dispararia — o texto que um modelo escreve depende do modelo, e a
+verificação lê texto:
+
+- **O hífen de `EQ-TST-0173` era lido como sinal de menos.** Traiçoeiro porque
+  dependia do modelo: o resultado da ferramenta traz o id com hífen comum
+  (`-173`), e a Groq escreve com hífen não-separável (U+2011, que `-?` não casa)
+  → `+173`. Mesmo ativo, sinais opostos, alarme falso. Com o Ollama passava por
+  acidente, porque ele usa hífen comum nos dois lados. Efeito colateral
+  bem-vindo da correção: um id **inventado** (`EQ-TST-9999`) agora é sinalizado.
+- **Espaço como separador de milhar.** `609 959,33` virava `609` e `959,33`. A
+  regra nova exige parte decimal na forma com espaço — sem isso, *"os 3
+  primeiros 100 ativos"* viraria `3100`, criando o falso positivo que a regra
+  evita.
+- **Truncamento não era reconhecido.** O modelo escreveu `368 000,70` para
+  `368000,705`, onde o arredondamento correto seria `,71`. Ele cortou as casas
+  em vez de arredondar — transformação de apresentação pela mesma razão que o
+  arredondamento, e agora tratada como tal.
+
+Nenhum dos três seria encontrado por inspeção. Todos vieram de rodar contra um
+modelo diferente e olhar o que ele marcou.
 
 ## Modelo aberto muda o desenho, não só o provedor
 
@@ -176,11 +243,12 @@ decorador; sem ele, é preciso montá-lo a partir da assinatura e do docstring).
 | Camada | Como é verificada | Testes |
 |---|---|---|
 | Ferramentas | dados sintéticos + execução contra o Supabase real | 17 |
-| Verificação de aterramento | Python puro, sem I/O | 34 |
+| Verificação de aterramento | Python puro, sem I/O | 42 |
 | Geração de schema | assinaturas reais de `tools.py` | 17 |
-| Seleção de provedor | `/api/tags` substituído, sem rede | 15 |
+| Seleção de provedor | `/api/tags` substituído, sem rede | 19 |
 | Loop do agente | cliente falso no formato OpenAI | 25 |
-| Ponta a ponta | **`qwen2.5:14b` real, 4 perguntas** | manual |
+| Página do painel | `AppTest`, os dois estados e o seletor | 4 |
+| Ponta a ponta | **`qwen2.5:14b` e `gpt-oss-120b` reais, 4 perguntas cada** | manual |
 
 Três bugs saíram desses testes, e **nenhum levantaria exceção em produção**:
 
@@ -206,8 +274,8 @@ inventa `plant` em vez de `plant_code` e o sintoma é um filtro que não filtrou
   invenção é justamente o número que mais valeria medir. É o próximo passo
   natural da fase.
 - **Modelo local é lento.** ~60–90 s por pergunta com `qwen2.5:14b` nesta
-  máquina, para 2 iterações. A Groq responde em segundos; a escolha é entre
-  latência e o dado de operação não sair da rede.
+  máquina, contra 7–22 s no `gpt-oss-120b` da Groq. A escolha é entre latência e
+  o dado de operação não sair da rede, e está exposta no painel por isso.
 - **A conversa não tem memória entre sessões.** O histórico vive no
   `session_state` do Streamlit e some ao recarregar.
 - **A qualidade da resposta depende do modelo.** As ferramentas e a verificação

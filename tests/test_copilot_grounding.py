@@ -137,6 +137,64 @@ class TestTransformacoesLegitimasPassam:
         v = grounding.verificar("O fator e 0.705.", [{"fator": 0.9}])
         assert not v.aterrado
 
+    def test_espaco_como_separador_de_milhar(self) -> None:
+        """Regressao: o gpt-oss-120b escreve "609 959,33", nao "609.959,33"."""
+        v = grounding.verificar("Custo total de R$ 609 959,33.", [{"custo": 609959.33}])
+        assert v.aterrado, v.resumo
+
+    def test_truncamento_conta_como_apresentacao(self) -> None:
+        """Regressao: "368 000,70" para 368000,705 -- o arredondamento seria ,71.
+
+        O modelo cortou as casas em vez de arredondar. E transformacao de
+        apresentacao pela mesma razao que o arredondamento: nao introduz
+        informacao nova.
+        """
+        v = grounding.verificar("A mediana e 368 000,70.", [{"mediana": 368000.705}])
+        assert v.aterrado, v.resumo
+
+    def test_prosa_com_numeros_vizinhos_nao_e_juntada(self) -> None:
+        """A regra do espaco de milhar exige decimal justamente por isto.
+
+        Sem a exigencia, "os 3 primeiros 100 ativos" viraria 3100 -- juntar o
+        que a prosa separou criaria o falso positivo que a regra evita.
+        """
+        v = grounding.verificar("os 3 primeiros de 100 ativos", [{"a": 3, "b": 100}])
+        assert v.aterrado, v.resumo
+
+
+class TestIdentificadoresNaoSaoNegativos:
+    """O hifen de "EQ-TST-0173" nao e sinal de menos.
+
+    Bug real, e traicoeiro porque dependia do MODELO: o resultado da ferramenta
+    traz o id com hifen comum, lido como -173. Um modelo que escreve com hifen
+    nao-separavel (U+2011, que `-?` nao casa) produzia +173. Mesmo ativo, sinais
+    opostos, alarme falso. Com o Ollama passava por acidente -- ele usa hifen
+    comum nos dois lados; so apareceu ao rodar contra a Groq.
+    """
+
+    RESULTADO_COM_ID = [{"asset_id": "EQ-TST-0173", "posicao": 1}]
+
+    def test_hifen_comum(self) -> None:
+        v = grounding.verificar("O EQ-TST-0173 lidera a fila.", self.RESULTADO_COM_ID)
+        assert v.aterrado, v.resumo
+
+    def test_hifen_nao_separavel(self) -> None:
+        v = grounding.verificar("O EQ‑TST‑0173 lidera a fila.", self.RESULTADO_COM_ID)
+        assert v.aterrado, v.resumo
+
+    def test_id_inventado_continua_sendo_pego(self) -> None:
+        """Efeito colateral bem-vindo: id que nao veio de ferramenta e suspeito."""
+        v = grounding.verificar("O EQ-TST-9999 lidera a fila.", self.RESULTADO_COM_ID)
+        assert not v.aterrado
+
+    def test_negativo_de_verdade_continua_negativo(self) -> None:
+        """A guarda nao pode custar o sinal quando ele e sinal mesmo."""
+        v = grounding.verificar("Variacao de -5,2 pontos.", [{"delta": -5.2}])
+        assert v.aterrado, v.resumo
+
+    def test_negativo_inventado_e_pego(self) -> None:
+        assert not grounding.verificar("Variacao de -5,2 pontos.", [{"delta": 5.2}]).aterrado
+
 
 class TestDispensados:
     def test_ano_nao_precisa_de_origem(self) -> None:

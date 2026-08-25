@@ -56,12 +56,33 @@ _DISPENSADOS = {
     100,
 }
 
-# Casa numero em pt-BR e en-US: 1.234,56 | 1,234.56 | 1234.56 | 47
+# Espacos que modelo usa como separador de milhar: comum, nao-separavel (NBSP) e
+# nao-separavel estreito, que e o separador tipografico correto para isso.
+_ESPACOS_DE_MILHAR = "   "
+
+# O menos so conta como SINAL quando nao vem colado em identificador. Sem a
+# guarda, "EQ-TST-0173" era lido como -173, e a verificacao se contradizia: o
+# resultado da ferramenta traz o id com hifen comum (-173), enquanto um modelo
+# que escreve com hifen nao-separavel (U+2011, que `-?` nao casa) produz +173.
+# Mesmo ativo, sinais opostos, alarme falso. Com o Ollama passava por acidente,
+# porque ele usa hifen comum nos dois lados.
+_SINAL = r"(?:(?<![^\W\d_])-)?"
+
+# Casa numero em pt-BR, en-US e com espaco de milhar:
+#   1.234,56 | 1,234.56 | 609 959,33 | 1234.56 | 47
+#
+# A forma com espaco EXIGE parte decimal. Sem essa exigencia, "os 3 primeiros
+# 100 ativos" viraria 3100 -- juntar numeros que a prosa separou criaria
+# exatamente o falso positivo que a regra existe para evitar.
 #
 # O `+` no grupo de milhar (nao `*`) e o que faz "2024" ser lido inteiro. Com
 # `*`, a primeira alternativa casava "202" -- tres digitos, zero grupos de
 # milhar -- e sobrava um "4" solto, que virava um numero fantasma sem origem.
-_NUMERO = re.compile(r"-?\d{1,3}(?:[.,]\d{3})+(?:[.,]\d+)?|-?\d+(?:[.,]\d+)?")
+_NUMERO = re.compile(
+    rf"{_SINAL}\d{{1,3}}(?:[{_ESPACOS_DE_MILHAR}]\d{{3}})+[.,]\d+"
+    rf"|{_SINAL}\d{{1,3}}(?:[.,]\d{{3}})+(?:[.,]\d+)?"
+    rf"|{_SINAL}\d+(?:[.,]\d+)?"
+)
 
 # Sufixos de escala que o modelo usa ao resumir valores grandes.
 _ESCALAS = {
@@ -110,9 +131,15 @@ class Veredito:
         )
 
 
+def _sem_espaco_de_milhar(texto: str) -> str:
+    for espaco in _ESPACOS_DE_MILHAR:
+        texto = texto.replace(espaco, "")
+    return texto
+
+
 def _para_float(texto: str) -> float | None:
     """Converte um numero escrito em pt-BR ou en-US para float."""
-    t = texto.strip()
+    t = _sem_espaco_de_milhar(texto.strip())
     tem_virgula, tem_ponto = "," in t, "." in t
     if tem_virgula and tem_ponto:
         # O separador decimal e o que aparece por ultimo.
@@ -180,7 +207,7 @@ def _casas_decimais(texto: str) -> int:
     368001, `_casas_decimais` leu tres decimais, e o arredondamento correto do
     modelo virou falso alarme de numero inventado.
     """
-    t = texto.strip()
+    t = _sem_espaco_de_milhar(texto.strip())
     tem_virgula, tem_ponto = "," in t, "." in t
 
     if tem_virgula and tem_ponto:
@@ -219,6 +246,13 @@ def _tem_origem(valor: float, texto: str, contexto: str, disponiveis: set[float]
         # Arredondamento: o numero escrito bate com algum valor arredondado
         # para as mesmas casas decimais.
         if any(round(d / escala, casas) == round(valor, casas) for d in disponiveis):
+            return True
+        # Truncamento: o modelo CORTOU as casas em vez de arredondar. Visto com
+        # o gpt-oss-120b, que escreveu "368 000,70" para 368000,705 -- onde o
+        # arredondamento correto seria ,71. E transformacao de apresentacao pela
+        # mesma razao que o arredondamento: nao introduz informacao nova.
+        fator = 10**casas
+        if any(int(d / escala * fator) / fator == round(valor, casas) for d in disponiveis):
             return True
         # Porcentagem escrita como fracao do valor, e vice-versa.
         if any(abs(d - alvo) < 10 ** -(casas + 1) for d in disponiveis):

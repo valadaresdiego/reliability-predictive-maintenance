@@ -36,9 +36,14 @@ from typing import Any
 OLLAMA_URL_PADRAO = "http://localhost:11434"
 GROQ_URL = "https://api.groq.com/openai/v1"
 
-# Camada gratuita da Groq. Suporta tool calling; e a escolha padrao da
-# documentacao deles para uso agentico.
-GROQ_MODELO_PADRAO = "llama-3.3-70b-versatile"
+# Camada gratuita da Groq, com tool calling. Apesar do prefixo, `gpt-oss` e
+# modelo ABERTO (peso liberado) rodando na infra da Groq -- nenhuma chamada vai
+# para a OpenAI.
+#
+# O catalogo da Groq MUDA: o padrao anterior aqui (llama-3.3-70b-versatile) foi
+# aposentado e passou a devolver 404. Por isso `modelos_disponiveis` existe: em
+# vez de adivinhar de novo, a mensagem de erro lista o que a conta enxerga.
+GROQ_MODELO_PADRAO = "openai/gpt-oss-120b"
 
 # Modelo local pequeno leva dezenas de segundos por turno em CPU, e o loop tem
 # varios turnos. O timeout do cliente OpenAI e por requisicao, nao por loop.
@@ -206,3 +211,20 @@ def criar_cliente(provedor: Provedor):
     from openai import OpenAI
 
     return OpenAI(base_url=provedor.base_url, api_key=provedor.api_key, timeout=provedor.timeout)
+
+
+def modelos_disponiveis(provedor: Provedor) -> list[str]:
+    """Modelos que a conta enxerga, perguntando ao proprio provedor.
+
+    Serve para a mensagem de erro quando o modelo configurado nao existe. O
+    catalogo da Groq muda -- o padrao anterior deste modulo foi aposentado e
+    passou a devolver 404 --, entao a alternativa a isto seria adivinhar de novo
+    a cada mudanca, e mandar o usuario adivinhar junto.
+
+    Devolve lista vazia se a consulta falhar: isto roda dentro de um caminho de
+    erro, e falhar ali nao pode substituir o erro original por outro.
+    """
+    try:
+        return sorted(m.id for m in criar_cliente(provedor).models.list().data)
+    except Exception:  # noqa: BLE001 - melhor sem a lista do que sem o erro real
+        return []

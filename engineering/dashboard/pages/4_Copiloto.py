@@ -88,6 +88,27 @@ def _escolher_provedor(opcoes: list[providers.Provedor]) -> providers.Provedor:
     return rotulos[escolhido]
 
 
+def _ajudar_com_modelo_inexistente(erro: Exception, provedor: providers.Provedor) -> None:
+    """Transforma o 404 de modelo aposentado em instrucao acionavel.
+
+    O catalogo da Groq muda, e "model_not_found" sozinho manda o usuario
+    procurar na documentacao qual nome usar hoje. O provedor sabe a resposta --
+    basta perguntar.
+    """
+    if "model_not_found" not in str(erro) and "does not exist" not in str(erro):
+        return
+
+    modelos = providers.modelos_disponiveis(provedor)
+    if not modelos:
+        return
+
+    st.info(
+        f"O modelo `{provedor.modelo}` nao existe mais nesta conta. Defina "
+        f"`{'OLLAMA_MODELO' if provedor.local else 'GROQ_MODELO'}` no `.env` com "
+        "um dos disponiveis:\n\n" + "\n".join(f"- `{m}`" for m in modelos)
+    )
+
+
 def main() -> None:
     st.title("Copiloto de Manutencao")
     st.caption(
@@ -148,6 +169,7 @@ def main() -> None:
             resposta = agent.responder(pergunta, historico=anteriores, provedor=provedor)
         except Exception as erro:  # noqa: BLE001 - a mensagem tem que chegar ao usuario
             st.error(f"A consulta falhou: {erro}")
+            _ajudar_com_modelo_inexistente(erro, provedor)
             historico.pop()
             return
 
