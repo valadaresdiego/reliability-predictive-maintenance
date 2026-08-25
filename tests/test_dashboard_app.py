@@ -11,6 +11,8 @@ respondivel abrindo o Desktop na mao.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -19,14 +21,25 @@ from streamlit.testing.v1 import AppTest
 from engineering.copilot import providers
 from engineering.dashboard import data, kpi, ui
 
-RAIZ_PAINEL = "engineering/dashboard"
+# Caminhos ABSOLUTOS, e nao relativos ao diretorio de trabalho.
+#
+# `AppTest.from_file` resolve caminho relativo contra o ARQUIVO QUE CHAMA, nao
+# contra o CWD -- entao "engineering/dashboard/app.py" virava
+# "tests/engineering/dashboard/app.py". E o comportamento mudou de versao: com
+# streamlit 1.51 (local) passava, com 1.62 (o que o CI resolve a partir de
+# ">=1.44") quebrava. Doze runs vermelhos e nenhuma falha local.
+#
+# Absoluto e imune as duas coisas -- a versao e o diretorio de onde o pytest
+# roda -- e por isso e preferivel a pinar o streamlit: o painel funciona nas
+# duas versoes, era so o teste que dependia de uma ambiguidade.
+RAIZ_PAINEL = Path(__file__).resolve().parents[1] / "engineering" / "dashboard"
 TEMPO_LIMITE = 60
 N_ATIVOS = 12
 
-PAGINA_FILA = f"{RAIZ_PAINEL}/app.py"
-PAGINA_CONFIABILIDADE = f"{RAIZ_PAINEL}/pages/2_Confiabilidade.py"
-PAGINA_CUSTOS = f"{RAIZ_PAINEL}/pages/3_Custos.py"
-PAGINA_COPILOTO = f"{RAIZ_PAINEL}/pages/4_Copiloto.py"
+PAGINA_FILA = str(RAIZ_PAINEL / "app.py")
+PAGINA_CONFIABILIDADE = str(RAIZ_PAINEL / "pages" / "2_Confiabilidade.py")
+PAGINA_CUSTOS = str(RAIZ_PAINEL / "pages" / "3_Custos.py")
+PAGINA_COPILOTO = str(RAIZ_PAINEL / "pages" / "4_Copiloto.py")
 PAGINAS = [PAGINA_FILA, PAGINA_CONFIABILIDADE, PAGINA_CUSTOS, PAGINA_COPILOTO]
 
 

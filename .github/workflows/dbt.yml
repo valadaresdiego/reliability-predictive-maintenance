@@ -11,11 +11,13 @@ on:
       - 'dbt/**'
       - 'engineering/**'
       - '.github/workflows/dbt.yml'
+      - '.github/scripts/**'
   pull_request:
     paths:
       - 'dbt/**'
       - 'engineering/**'
       - '.github/workflows/dbt.yml'
+      - '.github/scripts/**'
 
 jobs:
   build:
@@ -71,6 +73,17 @@ jobs:
 
       - name: Validacao de integridade referencial
         run: python -m engineering.validation.referential_checks
+
+      # `mart_asset_health` consome ml.asset_scores, produzida por score.py a
+      # partir de um modelo promovido no MLflow -- que este job nao tem. Sem
+      # isto o build quebra com "relation ml.asset_scores does not exist" e
+      # PULA 21 modelos, incluindo a entrega da Fase 4.
+      #
+      # A tabela publicada aqui nao tem valor preditivo: e o contrato (colunas,
+      # tipos, grao) para que staging, mart, matriz de prioridade e testes de
+      # grao rodem de verdade. Ver o docstring do script.
+      - name: Publicar ml.asset_scores de contrato
+        run: python .github/scripts/publicar_scores_de_contrato.py
 
       - name: dbt build
         working-directory: dbt/reliability_dbt

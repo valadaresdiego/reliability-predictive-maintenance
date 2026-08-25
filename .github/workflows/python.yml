@@ -11,12 +11,14 @@ on:
       - 'tests/**'
       - 'pyproject.toml'
       - '.github/workflows/python.yml'
+      - '.github/scripts/**'
   pull_request:
     paths:
       - 'engineering/**'
       - 'tests/**'
       - 'pyproject.toml'
       - '.github/workflows/python.yml'
+      - '.github/scripts/**'
 
 jobs:
   lint-and-test:
@@ -42,7 +44,10 @@ jobs:
         run: pip install -e ".[dev]"
 
       - name: Lint (ruff)
-        run: ruff check engineering tests airflow/dags
+        # `ruff check .` -- o mesmo comando que se roda localmente, e nao uma
+        # lista de diretorios que precisa ser lembrada a cada pasta nova. As
+        # exclusoes vivem em [tool.ruff] no pyproject, um lugar so.
+        run: ruff check .
 
       - name: Testes
         # A suite inteira roda offline: nenhum teste abre conexao com banco e
