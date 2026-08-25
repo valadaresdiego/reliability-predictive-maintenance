@@ -17,6 +17,7 @@ Uso:
     python -m engineering.ml.train --model lstm     # so um
     python -m engineering.ml.train --no-mlflow      # sem rastreamento
 """
+
 import argparse
 import os
 
@@ -24,7 +25,6 @@ import numpy as np
 import pandas as pd
 from sklearn.base import clone
 from sklearn.dummy import DummyRegressor
-from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.linear_model import Ridge
 from sklearn.model_selection import GroupKFold
 from sklearn.pipeline import Pipeline
@@ -33,8 +33,9 @@ from sklearn.preprocessing import StandardScaler
 from engineering.common.config import REPO_ROOT
 from engineering.common.logging_utils import get_logger
 from engineering.ml.dataset import build_dataset
+from engineering.ml.early_stopping import GroupedEarlyStoppingCatBoost, GroupedEarlyStoppingGBT
 from engineering.ml.metrics import evaluate
-from engineering.ml.promotion import SEQUENCE, TABULAR, select_serving_model
+from engineering.ml.promotion import SCORE_COLUMN, SEQUENCE, TABULAR, select_serving_model
 from engineering.ml.report import write_report
 from engineering.ml.sequences import build_sequence_dataset
 
@@ -57,8 +58,6 @@ def build_models() -> dict[str, dict]:
     Sem o baseline nao da para dizer se um RMSE de 30 e bom -- e ele que
     estabelece o piso do que "nao aprender nada" ja entrega.
     """
-    from catboost import CatBoostRegressor
-
     from engineering.ml.lstm import LstmRulRegressor
 
     return {
@@ -73,14 +72,14 @@ def build_models() -> dict[str, dict]:
         # esta o sinal de degradacao.
         "gbt": {
             "family": TABULAR,
-            "estimator": HistGradientBoostingRegressor(
+            # Parada antecipada AGRUPADA POR MOTOR. O early stopping nativo do
+            # sklearn separa a validacao interna por linha, e ciclos vizinhos do
+            # mesmo motor caem dos dois lados -- ver engineering/ml/early_stopping.py.
+            "estimator": GroupedEarlyStoppingGBT(
                 max_iter=400,
                 learning_rate=0.06,
-                max_depth=None,
                 min_samples_leaf=40,
                 l2_regularization=1.0,
-                early_stopping=True,
-                validation_fraction=0.1,
                 random_state=RANDOM_STATE,
             ),
         },
@@ -90,16 +89,15 @@ def build_models() -> dict[str, dict]:
         # dados e nao de uma escolha feliz de hiperparametro.
         "catboost": {
             "family": TABULAR,
-            "estimator": CatBoostRegressor(
+            # Mesmo motivo do gbt: sem `eval_set` o early_stopping_rounds do
+            # CatBoost nunca dispara. O wrapper passa um conjunto agrupado.
+            "estimator": GroupedEarlyStoppingCatBoost(
                 iterations=1500,
                 learning_rate=0.05,
                 depth=8,
                 l2_leaf_reg=3.0,
-                loss_function="RMSE",
-                random_seed=RANDOM_STATE,
                 early_stopping_rounds=80,
-                verbose=False,
-                allow_writing_files=False,
+                random_state=RANDOM_STATE,
             ),
         },
         # LSTM: unico que ve a serie, em vez de um resumo dela.
@@ -141,10 +139,7 @@ def cross_validate(model, X: np.ndarray, y: np.ndarray, groups: np.ndarray) -> d
         fold_metrics.append(m)
         logger.info("  fold %d/%d: rmse=%.2f", fold, N_SPLITS, m["rmse"])
 
-    return {
-        f"cv_{k}": float(np.mean([m[k] for m in fold_metrics]))
-        for k in ("rmse", "mae", "cmapss_score_per_unit")
-    }
+    return {f"cv_{k}": float(np.mean([m[k] for m in fold_metrics])) for k in ("rmse", "mae", "cmapss_score_per_unit")}
 
 
 def _arrays_for(family: str, data, seq):
@@ -207,7 +202,11 @@ def select_best(results: list[dict]) -> dict:
     """
     summary = pd.DataFrame(
         [
-            {"model": r["name"], "family": r["family"], "test_cmapss_score": r["metrics"]["test_cmapss_score"]}
+            {
+                "model": r["name"],
+                "family": r["family"],
+                SCORE_COLUMN: r["metrics"][SCORE_COLUMN],
+            }
             for r in results
         ]
     )
@@ -244,26 +243,25 @@ def _log_to_mlflow(result: dict, data, seq, register: bool = False) -> None:
 
 
 def _log_model_artifact(result: dict, register: bool) -> None:
-    """Grava o modelo no flavor que sabe serializa-lo.
+    """Grava o modelo no formato que sabe serializa-lo.
 
-    O flavor `sklearn` valida os tipos com skops e recusa qualquer coisa fora
-    do sklearn -- CatBoost quebra com "untrusted types". Cada familia vai no
-    flavor certo: catboost tem o seu, e o wrapper do LSTM (classe Python
-    comum segurando um modulo torch) vai por cloudpickle, que serializa a
-    classe junto em vez de exigir que ela seja um tipo conhecido.
+    O flavor `sklearn` valida os tipos e recusa o que nao for sklearn puro
+    ("untrusted types"). Tres modelos aqui nao sao: o wrapper do LSTM (classe
+    Python segurando um modulo torch) e os dois wrappers de parada antecipada
+    agrupada, que carregam um CatBoost ou um HistGBR dentro. Todos vao por
+    cloudpickle, que serializa a propria classe junto em vez de exigir que ela
+    seja um tipo conhecido.
+
+    `exige_cloudpickle` e declarado pela classe, e nao inferido do nome do
+    modelo: inferir voltaria a quebrar no dia em que um wrapper novo aparecer.
     """
-    import mlflow.catboost
     import mlflow.sklearn
 
     registered = REGISTERED_MODEL_NAME if register else None
     model, name = result["model"], result["name"]
 
-    if type(model).__module__.startswith("catboost"):
-        mlflow.catboost.log_model(model, name=name, registered_model_name=registered)
-    elif result["family"] == SEQUENCE:
-        mlflow.sklearn.log_model(
-            model, name=name, registered_model_name=registered, serialization_format="cloudpickle"
-        )
+    if result["family"] == SEQUENCE or getattr(model, "exige_cloudpickle", False):
+        mlflow.sklearn.log_model(model, name=name, registered_model_name=registered, serialization_format="cloudpickle")
     else:
         mlflow.sklearn.log_model(model, name=name, registered_model_name=registered)
 
@@ -298,13 +296,24 @@ def run(
 
     results = [train_and_evaluate(name, spec, data, seq) for name, spec in specs.items()]
 
-    summary = pd.DataFrame(
-        [{"model": r["name"], "family": r["family"], **r["metrics"]} for r in results]
-    ).sort_values("test_rmse")
+    summary = pd.DataFrame([{"model": r["name"], "family": r["family"], **r["metrics"]} for r in results]).sort_values(
+        "test_rmse"
+    )
     logger.info(
         "\n%s",
         summary[
-            ["model", "family", "cv_rmse", "test_rmse", "test_capped_rmse", "test_mae", "test_cmapss_score"]
+            [
+                "model",
+                "family",
+                "cv_rmse",
+                # Criterio de PROMOCAO -- fica na tabela para o leitor poder
+                # conferir a decisao, nao so o resultado dela.
+                "cv_cmapss_score_per_unit",
+                "test_rmse",
+                "test_capped_rmse",
+                "test_mae",
+                "test_cmapss_score",
+            ]
         ].to_string(index=False),
     )
 

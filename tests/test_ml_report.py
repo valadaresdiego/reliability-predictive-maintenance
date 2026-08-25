@@ -4,6 +4,7 @@ O relatorio existe justamente para que os numeros publicados nao dependam de
 transcricao manual -- entao ele precisa ser testado como qualquer outra parte
 do produto.
 """
+
 import pandas as pd
 import pytest
 
@@ -27,6 +28,7 @@ def summary():
                 "test_rmse": 28.20,
                 "test_capped_rmse": 17.11,
                 "test_mae": 20.51,
+                "cv_cmapss_score_per_unit": 24.5496,
                 "test_cmapss_score": 6088.29,
             },
             {
@@ -36,6 +38,7 @@ def summary():
                 "test_rmse": 28.34,
                 "test_capped_rmse": 17.33,
                 "test_mae": 20.84,
+                "cv_cmapss_score_per_unit": 22.6352,
                 "test_cmapss_score": 5613.53,
             },
             {
@@ -45,6 +48,7 @@ def summary():
                 "test_rmse": 54.90,
                 "test_capped_rmse": 45.57,
                 "test_mae": 46.75,
+                "cv_cmapss_score_per_unit": 764.8501,
                 "test_cmapss_score": 189682.82,
             },
         ]

@@ -11,13 +11,14 @@ metricas e o contexto que as torna auditaveis (commit, dimensoes do dataset,
 teto do alvo), mais um CSV para consumo programatico. A documentacao narrativa
 passa a referenciar este arquivo em vez de repetir os numeros.
 """
+
 from pathlib import Path
 
 import pandas as pd
 
 from engineering.common.config import REPO_ROOT
 from engineering.common.logging_utils import get_logger
-from engineering.ml.promotion import promotion_rationale, select_serving_model
+from engineering.ml.promotion import SCORE_COLUMN, promotion_rationale, select_serving_model
 from engineering.ml.reporting import RESULTS_DIR, generated_at, git_revision, markdown_table
 from engineering.ml.reporting import ptbr as _ptbr
 
@@ -33,7 +34,8 @@ _COLUMN_LABELS = {
     "test_rmse": "Test RMSE (verdadeiro)",
     "test_capped_rmse": "Test RMSE (capado)",
     "test_mae": "Test MAE",
-    "test_cmapss_score": "Score C-MAPSS",
+    "cv_cmapss_score_per_unit": "Score C-MAPSS (CV, por unidade)",
+    "test_cmapss_score": "Score C-MAPSS (teste)",
 }
 _TEXT_COLUMNS = {"model", "family"}
 
@@ -46,17 +48,42 @@ def _promotion_section(summary: pd.DataFrame) -> str:
     diferente do que esta realmente registrado.
     """
     r = promotion_rationale(summary)
-    promoted, best = r["promoted"], r["best_by_score"]
+    promoted, melhor = r["promoted"], r["best_overall"]
 
     lines = [
         "### Modelo promovido",
         "",
-        f"**`{promoted['model']}`**, registrado no MLflow Model Registry como "
-        f"`cmapss_rul_regressor`.",
+        f"**`{promoted['model']}`**, registrado no MLflow Model Registry como `cmapss_rul_regressor`.",
         "",
     ]
 
-    if not r["traded_complexity"]:
+    # A restricao operacional e a explicacao mais forte quando se aplica, entao
+    # vem primeiro -- e nunca fica implicita: dizer so "promovido: catboost"
+    # deixaria o leitor concluir que ele foi o melhor da execucao.
+    if r["excluded_by_constraint"]:
+        lines += [
+            f"**O melhor resultado da execucao nao foi este.** Foi o `{melhor['model']}` "
+            f"({melhor['family']}), com {_ptbr(melhor[SCORE_COLUMN], 1)} contra "
+            f"{_ptbr(promoted[SCORE_COLUMN], 1)} por unidade na validacao cruzada -- uma diferenca de "
+            f"{_ptbr(r['gap_to_best'] * 100, 1)}%, que e material e nao cabe em tolerancia nenhuma.",
+            "",
+            f"Ele nao foi promovido por uma **restricao de engenharia, nao de qualidade**: a inferencia "
+            f"({'`engineering/ml/score.py`'}) pontua a frota a partir de uma linha por ativo, e um modelo "
+            f"da familia `{melhor['family']}` precisa de uma janela de ciclos por unidade. Servi-lo exigiria "
+            "manter historico recente por ativo no momento da predicao.",
+            "",
+            f"As familias servidas hoje sao {', '.join(f'`{f}`' for f in r['servable_families'])}. A "
+            "restricao esta declarada em [promotion.py](../../engineering/ml/promotion.py) e o relatorio a "
+            "reporta em vez de escondê-la atras de uma tolerancia alargada -- que produziria a mesma escolha "
+            "afirmando algo falso, que os modelos seriam equivalentes.",
+            "",
+            "Implementada a inferencia sequencial, basta acrescentar a familia a lista e a decisao muda sozinha.",
+        ]
+        if not r["traded_complexity"]:
+            return "\n".join(lines)
+        lines += [""]
+
+    if not r["traded_complexity"] and not r["excluded_by_constraint"]:
         return "\n".join(
             lines
             + [
@@ -65,24 +92,16 @@ def _promotion_section(summary: pd.DataFrame) -> str:
             ]
         )
 
+    servivel = r["best_servable"]
     return "\n".join(
         lines
         + [
-            f"Note que o melhor score e do `{best['model']}` ({_ptbr(best['test_cmapss_score'], 0)} contra "
-            f"{_ptbr(promoted['test_cmapss_score'], 0)}), e mesmo assim nao e ele o promovido. A diferenca e de "
-            f"{_ptbr(r['gap_to_best'] * 100, 1)}%, dentro da tolerancia de "
+            f"Entre os modelos servidos, o melhor score e do `{servivel['model']}` "
+            f"({_ptbr(servivel[SCORE_COLUMN], 1)} contra {_ptbr(promoted[SCORE_COLUMN], 1)} por unidade), e "
+            f"mesmo assim nao e ele o promovido. A diferenca e de "
+            f"{_ptbr(r['gap_to_best_servable'] * 100, 1)}%, dentro da tolerancia de "
             f"{_ptbr(r['tolerance'] * 100, 0)}% -- os dois sao equivalentes na pratica, e entre equivalentes",
-            "ganha o mais barato de operar.",
-            "",
-            f"O que separa os dois nao e tempo de treino, e o **formato da entrada**. O `{promoted['model']}` "
-            f"({promoted['family']}) recebe uma linha por ativo: basta o ultimo ciclo lido. O "
-            f"`{best['model']}` ({best['family']}) precisa de uma janela de ciclos por unidade, o que obriga a",
-            "manter historico recente disponivel no momento da predicao e faz reprocessar um ativo isolado",
-            "deixar de ser trivial.",
-            "",
-            "Isso e uma regra, nao uma escolha manual: se o modelo sequencial passar a ganhar por margem",
-            "acima da tolerancia, ele volta a ser promovido automaticamente. Ver "
-            "[promotion.py](../../engineering/ml/promotion.py).",
+            "ganha o mais barato de operar. Ver [promotion.py](../../engineering/ml/promotion.py).",
         ]
     )
 
@@ -150,9 +169,7 @@ def _comparison_section(summary: pd.DataFrame) -> str:
         tab = tab.sort_values("test_rmse")
         if not seq.empty and not tab.empty:
             s, t = seq.iloc[0], tab.iloc[0]
-            verdict = (
-                "compensa o custo" if s["test_rmse"] < t["test_rmse"] else "**nao** compensa o custo"
-            )
+            verdict = "compensa o custo" if s["test_rmse"] < t["test_rmse"] else "**nao** compensa o custo"
             lines += [
                 "",
                 "### Sequencial vs tabular",

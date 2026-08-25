@@ -4,15 +4,15 @@
      `make train-rul` para atualizar. A narrativa (metodologia, protocolo de
      avaliacao e limitacoes) fica em docs/phase3-ml.md. -->
 
-| Modelo | Familia | CV RMSE | Test RMSE (verdadeiro) | Test RMSE (capado) | Test MAE | Score C-MAPSS |
-|---|---|---:|---:|---:|---:|---:|
-| lstm | sequence | 14,71 | 27,01 | 14,57 | 19,19 | 5.554,21 |
-| catboost | tabular | 15,86 | 28,20 | 17,11 | 20,51 | 6.088,29 |
-| gbt | tabular | 15,88 | 28,34 | 17,33 | 20,84 | 5.613,53 |
-| ridge | tabular | 19,42 | 32,49 | 21,42 | 25,84 | 9.148,52 |
-| baseline_mean | tabular | 40,66 | 54,90 | 45,57 | 46,75 | 189.682,82 |
+| Modelo | Familia | CV RMSE | Test RMSE (verdadeiro) | Test RMSE (capado) | Test MAE | Score C-MAPSS (CV, por unidade) | Score C-MAPSS (teste) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| lstm | sequence | 14,71 | 27,01 | 14,57 | 19,19 | 7,82 | 5.554,21 |
+| catboost | tabular | 15,68 | 28,43 | 17,30 | 20,89 | 10,02 | 5.797,94 |
+| gbt | tabular | 15,81 | 28,91 | 17,81 | 21,63 | 10,03 | 6.033,02 |
+| ridge | tabular | 19,42 | 32,49 | 21,42 | 25,84 | 10,98 | 9.148,52 |
+| baseline_mean | tabular | 40,66 | 54,90 | 45,57 | 46,75 | 471,86 | 189.682,82 |
 
-**Promovido no MLflow Model Registry como `cmapss_rul_regressor`:** `gbt`
+**Promovido no MLflow Model Registry como `cmapss_rul_regressor`:** `catboost`
 (score do C-MAPSS ordena, custo de inferencia desempata -- ver "Modelo promovido" abaixo).
 
 ## Comparacao e recomendacao
@@ -25,24 +25,22 @@ quanto o menor custo assimetrico.
 
 ### Modelo promovido
 
-**`gbt`**, registrado no MLflow Model Registry como `cmapss_rul_regressor`.
+**`catboost`**, registrado no MLflow Model Registry como `cmapss_rul_regressor`.
 
-Note que o melhor score e do `lstm` (5.554 contra 5.614), e mesmo assim nao e ele o promovido. A diferenca e de 1,1%, dentro da tolerancia de 5% -- os dois sao equivalentes na pratica, e entre equivalentes
-ganha o mais barato de operar.
+**O melhor resultado da execucao nao foi este.** Foi o `lstm` (sequence), com 7,8 contra 10,0 por unidade na validacao cruzada -- uma diferenca de 28,1%, que e material e nao cabe em tolerancia nenhuma.
 
-O que separa os dois nao e tempo de treino, e o **formato da entrada**. O `gbt` (tabular) recebe uma linha por ativo: basta o ultimo ciclo lido. O `lstm` (sequence) precisa de uma janela de ciclos por unidade, o que obriga a
-manter historico recente disponivel no momento da predicao e faz reprocessar um ativo isolado
-deixar de ser trivial.
+Ele nao foi promovido por uma **restricao de engenharia, nao de qualidade**: a inferencia (`engineering/ml/score.py`) pontua a frota a partir de uma linha por ativo, e um modelo da familia `sequence` precisa de uma janela de ciclos por unidade. Servi-lo exigiria manter historico recente por ativo no momento da predicao.
 
-Isso e uma regra, nao uma escolha manual: se o modelo sequencial passar a ganhar por margem
-acima da tolerancia, ele volta a ser promovido automaticamente. Ver [promotion.py](../../engineering/ml/promotion.py).
+As familias servidas hoje sao `tabular`. A restricao esta declarada em [promotion.py](../../engineering/ml/promotion.py) e o relatorio a reporta em vez de escondê-la atras de uma tolerancia alargada -- que produziria a mesma escolha afirmando algo falso, que os modelos seriam equivalentes.
 
-Contra o `baseline_mean`, o `gbt` reduz o RMSE de 54,90 para 28,34 (48% menor) e o score de 189.683 para 5.614 (34x menor).
+Implementada a inferencia sequencial, basta acrescentar a familia a lista e a decisao muda sozinha.
+
+Contra o `baseline_mean`, o `catboost` reduz o RMSE de 54,90 para 28,43 (48% menor) e o score de 189.683 para 5.798 (33x menor).
 
 ### Sequencial vs tabular
 
 O melhor sequencial (`lstm`, RMSE 27,01) contra o melhor
-tabular (`catboost`, RMSE 28,20): a arquitetura recorrente
+tabular (`catboost`, RMSE 28,43): a arquitetura recorrente
 compensa o custo neste dataset.
 
 O lado operacional pesa na decisao tanto quanto a metrica. Os modelos tabulares
@@ -74,8 +72,8 @@ ele nao da para dizer se um RMSE de 27 e bom.
 
 | | |
 |---|---|
-| Gerado em | 2026-08-14 20:08 UTC |
-| Commit | `bfb91df (com alteracoes nao commitadas)` |
+| Gerado em | 2026-08-25 17:18 UTC |
+| Commit | `d2a5792 (com alteracoes nao commitadas)` |
 | Linhas de treino | 61.249 |
 | Unidades de treino | 249 |
 | Unidades de teste | 248 |

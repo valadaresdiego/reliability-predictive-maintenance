@@ -188,33 +188,65 @@ features não passe despercebida.
 - Os ciclos históricos sintéticos não têm telemetria, então nunca poderão
   alimentar um modelo de degradação — é fiel ao cenário real (histórico de
   manutenção no SAP é bem mais antigo que a instrumentação IoT).
-- **O early stopping interno do `gbt` não agrupa por motor.** O
-  `HistGradientBoostingRegressor` do scikit-learn usa `validation_fraction=0.1`,
-  e isso é um `train_test_split` aleatório por linha — verificado no
-  código-fonte do sklearn. Ciclos consecutivos do mesmo motor caem dos dois
-  lados desse recorte interno, então a validação que decide quando parar de
-  treinar fica otimista e o modelo treina mais do que deveria.
-- **O early stopping do `catboost` nunca dispara.** Está configurado com
-  `early_stopping_rounds=80`, mas sem `eval_set` — verificado empiricamente
-  (`tree_count_` = 1500 de 1500, as iterações completas são treinadas). O
-  parâmetro é decorativo.
+## Defeitos auditados e corrigidos
 
-  Os dois itens acima são defeitos de **desempenho**, não de **vazamento**:
-  afetam só *quando parar de treinar* dentro do fold, e a avaliação final
-  continua sendo feita em motores que o modelo nunca viu. Na prática, isso
-  provavelmente deixa `gbt` e `catboost` sobreajustados dentro do fold e
-  entregando menos do que poderiam — o número reportado é honesto, só não é o
-  melhor possível.
-- **A escolha do modelo promovido usa a métrica de teste.** Comparar os
-  modelos pelo score C-MAPSS de teste e promover o vencedor torna o número do
-  vencedor otimista por construção. O viés é pequeno — dos 5 modelos, os dois
-  primeiros diferem cerca de 1% (5.554 contra 5.614) —, mas é real. O correto
-  seria decidir pela validação cruzada e usar o teste só para reportar; é
-  também o que a literatura do C-MAPSS costuma fazer, o que explica a escolha
-  mas não a corrige.
+Uma auditoria de vazamento e sobreajuste encontrou três defeitos. Ficam
+registrados com o que estava errado e como foi corrigido, porque o achado vale
+tanto quanto a correção — e porque nenhum dos três levantava exceção.
 
-Apesar dos dois primeiros pontos, a evidência empírica não aponta sobreajuste
-sério. Comparando o erro na validação cruzada com o erro no teste — ambos
+**1. O early stopping do `gbt` não agrupava por motor.** O
+`HistGradientBoostingRegressor` usa `validation_fraction=0.1`, que é um
+`train_test_split` aleatório **por linha** — verificado no código-fonte do
+sklearn. Ciclos consecutivos do mesmo motor caíam dos dois lados desse recorte
+interno, então a validação que decide *quando parar de treinar* ficava otimista
+e o modelo treinava mais do que devia.
+
+**2. O early stopping do `catboost` nunca disparava.** Estava configurado com
+`early_stopping_rounds=80` mas **sem `eval_set`** — verificado empiricamente
+(`tree_count_` = 1500 de 1500). O parâmetro era decorativo.
+
+**Correção dos dois** — [`engineering/ml/early_stopping.py`](../engineering/ml/early_stopping.py):
+separar um conjunto de validação interno **por motor** (`GroupShuffleSplit`),
+descobrir nele em que iteração o erro para de cair, e **retreinar com todos os
+dados** até ali. O terceiro passo é o que impede a correção de virar uma piora:
+reservar 15% dos motores permanentemente trocaria sobreajuste por menos dados.
+Da sondagem sai só o número de iterações; o modelo final vê o conjunto inteiro.
+
+Sem `groups`, o código **não** tenta parada antecipada e treina o número fixo de
+iterações. Cair silenciosamente num split por linha reintroduziria o defeito.
+
+**3. A escolha do modelo promovido usava a métrica de teste.** Comparar os
+modelos pelo score de teste e promover o vencedor torna o número do vencedor
+otimista por construção: entre modelos próximos, parte da vantagem é sorte na
+amostra, e a seleção captura essa sorte. O teste deixa de ser um conjunto nunca
+visto — foi visto, pela decisão.
+
+**Correção** — [`promotion.py`](../engineering/ml/promotion.py) passou a decidir
+por `cv_cmapss_score_per_unit`, medido em motores fora de cada fold. O teste
+ficou reservado para uma única coisa: reportar o desempenho do modelo já
+escolhido.
+
+**E a correção mudou o resultado**, que é a melhor evidência de que o defeito
+importava. Sob o critério antigo, o `lstm` ficava 4,4% à frente do melhor
+tabular — dentro da tolerância de 5%, então um tabular era promovido "por empate
+prático". Sob o critério correto, a distância é de **28%**, e empate prático
+deixou de existir.
+
+Isso forçou uma escolha explícita, registrada na
+[ADR 0008](adr/0008-restricao-de-servibilidade.md): o modelo servido continua
+sendo tabular, mas por uma **restrição de engenharia declarada** — a inferência
+pontua a frota a partir de uma linha por ativo e não monta a janela de 30 ciclos
+que um modelo sequencial exige. A alternativa de alargar a tolerância até o
+`lstm` cair fora foi rejeitada: produziria o mesmo resultado afirmando que os
+modelos são equivalentes, o que é falso.
+
+A tabela de resultados publica as duas colunas lado a lado, para o leitor poder
+conferir a decisão e não só o resultado dela.
+
+## Evidência contra sobreajuste
+
+A evidência empírica não apontava sobreajuste sério nem antes das correções,
+e o argumento continua valendo. Comparando o erro na validação cruzada com o erro no teste — ambos
 contra o alvo com teto, portanto comparáveis:
 
 | Modelo | CV | Teste (capado) | Diferença |
