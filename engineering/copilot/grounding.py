@@ -235,27 +235,39 @@ def _escala_no_contexto(contexto: str) -> list[int]:
 
 
 def _tem_origem(valor: float, texto: str, contexto: str, disponiveis: set[float]) -> bool:
-    if valor in _DISPENSADOS or valor in disponiveis:
-        return True
+    """Aterrado: dispensado, ou equivalente a algum valor dos resultados."""
+    return valor in _DISPENSADOS or corresponde(valor, texto, contexto, disponiveis)
 
+
+def corresponde(valor: float, texto: str, contexto: str, esperados: set[float]) -> bool:
+    """O numero escrito equivale a algum dos esperados, aceitando apresentacao.
+
+    Mesma regra que a verificacao de aterramento usa para decidir se um numero
+    "vem de" um resultado: igualdade, arredondamento para as casas escritas,
+    truncamento, ou escala coerente com a unidade no contexto.
+
+    E publica porque a avaliacao (`evaluation.py`) precisa da MESMA nocao de
+    equivalencia. Se ela tivesse a propria, "o modelo escreveu o valor certo"
+    passaria a depender de qual das duas comparacoes rodou.
+    """
     casas = _casas_decimais(texto)
     for escala in _escala_no_contexto(contexto):
         alvo = valor * escala
-        if alvo in disponiveis:
+        if alvo in esperados:
             return True
         # Arredondamento: o numero escrito bate com algum valor arredondado
         # para as mesmas casas decimais.
-        if any(round(d / escala, casas) == round(valor, casas) for d in disponiveis):
+        if any(round(d / escala, casas) == round(valor, casas) for d in esperados):
             return True
         # Truncamento: o modelo CORTOU as casas em vez de arredondar. Visto com
         # o gpt-oss-120b, que escreveu "368 000,70" para 368000,705 -- onde o
         # arredondamento correto seria ,71. E transformacao de apresentacao pela
         # mesma razao que o arredondamento: nao introduz informacao nova.
         fator = 10**casas
-        if any(int(d / escala * fator) / fator == round(valor, casas) for d in disponiveis):
+        if any(int(d / escala * fator) / fator == round(valor, casas) for d in esperados):
             return True
         # Porcentagem escrita como fracao do valor, e vice-versa.
-        if any(abs(d - alvo) < 10 ** -(casas + 1) for d in disponiveis):
+        if any(abs(d - alvo) < 10 ** -(casas + 1) for d in esperados):
             return True
     return False
 

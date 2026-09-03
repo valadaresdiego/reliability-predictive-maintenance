@@ -265,14 +265,111 @@ Três bugs saíram desses testes, e **nenhum levantaria exceção em produção*
 O `additionalProperties: false` no schema é da mesma família: sem ele, o modelo
 inventa `plant` em vez de `plant_code` e o sintoma é um filtro que não filtrou.
 
+
+## A avaliacao: numeros em vez de impressao
+
+A maior limitacao declarada desta fase era nao ter medida. Agora tem:
+`python -m engineering.copilot.evaluate --ambos` roda 20 perguntas com resposta
+esperada e apura tres metricas.
+
+| | `qwen2.5:14b` (local) | `openai/gpt-oss-120b` (Groq) |
+|---|---:|---:|
+| Perguntas respondidas | 20/20 | 20/20 |
+| **Ferramenta certa** | 80,0% | **100,0%** |
+| **Respostas aterradas** | 60,0% | **90,0%** |
+| **Atribuicao certa** | 70,0% | **85,0%** |
+| Atribuicao trocada | 10,0% | 5,0% |
+| Segundos por pergunta | 38,6 | 14,8 |
+
+As tres metricas medem coisas diferentes, e a terceira e a que nao existia:
+
+1. **Ferramenta certa** -- chamou o que a pergunta pedia. Responder "a planta
+   BR02" com `fila_de_manutencao` da numero plausivel e errado.
+2. **Aterramento** -- todo numero tem origem em resultado de ferramenta.
+3. **Atribuicao** -- o numero certo esta junto do rotulo certo. E o buraco que a
+   verificacao de aterramento nunca cobriu: trocar MTBF por MTTR passa nela,
+   porque os dois vieram de ferramenta.
+
+### O que a avaliacao encontrou
+
+**O modelo local quebra por completo em 3 das 20 perguntas.** Nao erra o numero:
+**responde em tailandes**, sem chamar ferramenta nenhuma.
+
+> คณะกรรมการทำงานของคุณคือการเป็นผู้ช่วยในการบำรุงรักษาแบบทำนายล่วงหน้า...
+
+Sao as tres perguntas mais curtas e diretas do conjunto (`ativo-custo`,
+`ativo-disponibilidade`, `ativo-mttr`). Quatro execucoes lidas a olho nunca
+teriam encontrado isso -- as quatro perguntas de exemplo que usamos antes por
+acaso nao eram curtas. E o argumento inteiro a favor de ter conjunto fixo.
+
+**O erro de digito e reproduzivel.** O `qwen2.5:14b` escreveu de novo
+`R$ 28.948.889,27` para um custo de `R$ 28.947.889,27` -- terceira execucao
+seguida, mesmo digito. Com temperatura 0 isso e determinismo, nao azar.
+
+**O modelo grande faz aritmetica proibida com desenvoltura.** O `gpt-oss-120b`
+respondeu:
+
+> Custo corretivo (55,78 % do total): **R$ 16.146.235,00**
+> O valor em reais foi calculado a partir desse percentual.
+
+A conta esta certa e o modelo ate declara o que fez. Ainda assim e o modo de
+falha que o prompt proibe e a verificacao existe para pegar -- e pegou. Um
+modelo mais capaz nao remove a necessidade da garantia; muda so o tipo de erro.
+
+### O que a avaliacao NAO mede bem
+
+Auditar os casos nao-`certo` mudou a leitura, e por isso o texto de cada
+resposta fica gravado no JSON de saida:
+
+- **A unica atribuicao "trocada" do `gpt-oss-120b` e falso positivo.** A
+  resposta -- *"no mes mais recente (outubro 2024) foi 100 %"* -- esta certa; a
+  janela de busca cortou "2024" ao meio e leu o "20". A atribuicao real dele e
+  18/20, com 2 nao verificaveis.
+- **`ausente` significa "nao consegui verificar", nao "errado".** Os quatro do
+  modelo local sao frase diferente do rotulo esperado: ele escreveu "perdeu uma
+  producao de R$ 5.588.302,99" onde o rotulo procurado era "producao perdida".
+- **Comparacao nao e atribuivel.** Em *"| MTBF | 258,70 | 257,73 |"* cada rotulo
+  carrega dois valores legitimos, e proximidade nao decide. `planta-vs-frota`
+  por isso mede so ferramenta e aterramento.
+- **O aterramento marca identificador vindo da pergunta.** Perguntar pela planta
+  "XX99" faz o `99` da resposta aparecer como numero sem origem, nos dois
+  modelos. E falso positivo conhecido, ainda nao corrigido.
+
+### Como a metrica de atribuicao foi construida -- e o risco disso
+
+Ela foi corrigida quatro vezes olhando os dados, o que e um risco metodologico
+real: ajustar a regua ate ela dizer o que se quer. O que sustenta cada mudanca e
+ter um MECANISMO nomeavel, e nao um numero que parecia alto demais:
+
+| Defeito | Mecanismo | Sintoma |
+|---|---|---|
+| So olhava depois do rotulo | em pt-BR a contagem vem antes ("62 ativos") | toda contagem saia errada |
+| Digitos de identificador | `EQ-TST-0173` a 10 chars do rotulo, o `4,61` a 48 | resposta certa marcada errada |
+| Decidia na 1a ocorrencia | `**MTBF (Mean Time...)**: O MTBF e de 328.5` | cabecalho vencia a frase |
+| Rotulo generico "ativos" | casa "em operacao", "em alarme", "a maior parte dos" | atribuicao virava sorteio |
+
+A primeira sozinha inflava a "atribuicao trocada" para 56% e 35% -- numeros que
+eu quase publiquei como falha dos modelos. O que impediu foi guardar o texto das
+respostas: dois modelos diferentes errando exatamente o mesmo tipo de fato nao
+era coincidencia, era a regua torta.
+
+E a correcao nao virou anistia: `test_contagem_antes_errada_e_pega` fixa que
+contagem errada continua sendo pega, e ao repontuar os textos salvos a maioria
+das marcacoes ficou onde estava.
+
+Duas correcoes foram no CONJUNTO, nao na regua, porque o defeito era a pergunta:
+`mensal` pedia "a disponibilidade mensal recente" e esperava um mes (o modelo
+lista seis); `planta-vs-frota` perdeu os fatos esperados pela ambiguidade acima.
+
 ## Limitações
 
 - **A verificação de aterramento não cobre uso trocado de número** (ver acima).
-- **Não há avaliação sistemática.** Não existe conjunto de perguntas com
-  resposta esperada, nem juiz calibrado contra rótulos humanos. A execução das 4
-  perguntas acima é evidência, não medida — e com modelo pequeno a taxa de
-  invenção é justamente o número que mais valeria medir. É o próximo passo
-  natural da fase.
+- **A atribuição tem falso positivo residual** (~5%), e `ausente` não distingue
+  "o modelo não disse" de "eu não soube procurar". Os números acima devem ser
+  lidos com a auditoria ao lado, não sozinhos.
+- **Não há juiz calibrado contra rótulos humanos.** As três métricas são
+  determinísticas, o que é uma força (reprodutíveis, sem custo de modelo) e um
+  limite: nada aqui mede se a resposta é *útil*, só se é correta e rastreável.
 - **Modelo local é lento.** ~60–90 s por pergunta com `qwen2.5:14b` nesta
   máquina, contra 7–22 s no `gpt-oss-120b` da Groq. A escolha é entre latência e
   o dado de operação não sair da rede, e está exposta no painel por isso.

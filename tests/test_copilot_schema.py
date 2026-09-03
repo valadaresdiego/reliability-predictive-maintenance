@@ -64,10 +64,21 @@ class TestSchema:
         assert propriedades["numero"]["type"] == "integer"
         assert propriedades["chave"]["type"] == "boolean"
 
-    def test_optional_vira_o_tipo_de_dentro(self) -> None:
-        """`["string", "null"]` faz modelo pequeno passar a string "null"."""
+    def test_parametro_opcional_aceita_null(self) -> None:
+        """Regressao: a Groq devolvia 400 em toda pergunta sobre a frota inteira.
+
+        O modelo manda `{"criticality": null, "plant_code": null, "tier": null}`
+        e a Groq valida a tool call contra o schema ANTES de executar. Com
+        `"type": "string"` puro: `expected string, but got null`, e a resposta
+        morria. O Ollama nao valida, entao o bug existia em um provedor so.
+        """
         propriedades = schema.para_openai(exemplo)["function"]["parameters"]["properties"]
-        assert propriedades["opcional"]["type"] == "string"
+        assert propriedades["opcional"]["type"] == ["string", "null"]
+
+    def test_default_concreto_nao_ganha_null(self) -> None:
+        """Omitir ja diz "use o padrao" -- null seria um segundo jeito do mesmo."""
+        propriedades = schema.para_openai(exemplo)["function"]["parameters"]["properties"]
+        assert propriedades["numero"]["type"] == "integer"
 
     def test_so_o_sem_default_e_obrigatorio(self) -> None:
         parametros = schema.para_openai(exemplo)["function"]["parameters"]
@@ -109,6 +120,13 @@ class TestFerramentasReais:
     def test_filtros_da_fila_sao_opcionais(self) -> None:
         parametros = schema.para_openai(fila_de_manutencao)["function"]["parameters"]
         assert parametros["required"] == []
+
+    def test_todo_filtro_das_ferramentas_reais_aceita_null(self) -> None:
+        """O caso do 400 da Groq, verificado nas ferramentas de verdade."""
+        for funcao in (fila_de_manutencao, resumo_da_frota):
+            propriedades = schema.para_openai(funcao)["function"]["parameters"]["properties"]
+            for nome in ("plant_code", "criticality", "tier"):
+                assert propriedades[nome]["type"] == ["string", "null"], f"{funcao.__name__}.{nome}"
 
     def test_resumo_da_frota_avisa_que_recalcula(self) -> None:
         """E o que impede o modelo de somar as razoes por conta propria."""

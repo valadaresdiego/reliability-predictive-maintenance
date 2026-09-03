@@ -39,12 +39,7 @@ _TIPOS_JSON: dict[Any, str] = {
 
 
 def _sem_optional(anotacao: Any) -> Any:
-    """Descasca `X | None` / `Optional[X]`, devolvendo X.
-
-    O JSON Schema representa opcionalidade pela ausencia em `required`, nao por
-    um tipo de uniao -- e modelo pequeno lida pessimamente com `["string",
-    "null"]`, tentando literalmente passar a string "null".
-    """
+    """Descasca `X | None` / `Optional[X]`, devolvendo X."""
     if typing.get_origin(anotacao) in (typing.Union, types.UnionType):
         args = [a for a in typing.get_args(anotacao) if a is not type(None)]
         if len(args) == 1:
@@ -61,6 +56,31 @@ def _tipo_json(anotacao: Any) -> str:
         nome = anotacao.replace("| None", "").replace("Optional", "").strip(" []")
         return {"str": "string", "int": "integer", "float": "number", "bool": "boolean"}.get(nome, "string")
     return _TIPOS_JSON.get(_sem_optional(anotacao), "string")
+
+
+def _tipo_de(parametro: inspect.Parameter) -> str | list[str]:
+    """O tipo do parametro no schema, aceitando null quando ele e opcional.
+
+    Um filtro opcional PRECISA aceitar null, porque o modelo manda null nele:
+
+        {"criticality": null, "plant_code": null, "tier": null}
+
+    A Groq valida a tool call contra o schema ANTES de executar, e devolvia 400
+    ("expected string, but got null") em toda pergunta sobre a frota inteira. O
+    Ollama nao valida, entao aceitava o mesmo null e seguia -- o bug so existia
+    em um dos provedores, e so apareceu ao rodar a avaliacao contra os dois.
+
+    Antes daqui saia so `"string"`, por medo de que `["string", "null"]` fizesse
+    modelo pequeno mandar a STRING "null". Era um risco real, mas hipotetico; o
+    400 e observado. E os dois nao sao simetricos: a string "null" chega como
+    filtro que nao casa nada, enquanto o 400 derruba a resposta inteira.
+
+    Parametro com default concreto (`limite: int = 10`) NAO ganha null: omitir
+    ja significa "use o padrao", e aceitar null ali so criaria um segundo jeito
+    de dizer a mesma coisa.
+    """
+    tipo = _tipo_json(parametro.annotation)
+    return [tipo, "null"] if parametro.default is None else tipo
 
 
 def _assinatura(funcao: Callable) -> inspect.Signature:
@@ -109,7 +129,7 @@ def para_openai(funcao: Callable) -> dict[str, Any]:
     obrigatorios: list[str] = []
 
     for nome, parametro in _assinatura(funcao).parameters.items():
-        propriedade: dict[str, Any] = {"type": _tipo_json(parametro.annotation)}
+        propriedade: dict[str, Any] = {"type": _tipo_de(parametro)}
         if nome in docs_de_arg:
             propriedade["description"] = docs_de_arg[nome]
 
