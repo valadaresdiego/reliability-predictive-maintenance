@@ -5,15 +5,26 @@ com tool calling -- entao o copiloto fala com um cliente so e o que muda e a
 `base_url`. Nao ha `if provedor == ...` espalhado pelo agente: a escolha acontece
 uma vez, aqui, e vira um objeto.
 
-## Por que estes dois
+## Por que estes dois, e por que a Groq vem primeiro
 
 Ollama roda o modelo na maquina: sem chave, sem custo por token, sem dado da
-frota saindo da rede -- o que importa quando o dado e de operacao industrial.
-Groq roda modelo aberto em nuvem com camada gratuita, e serve para quem clona o
-repositorio e nao quer baixar 9 GB de peso.
+frota saindo da rede. Groq roda modelo aberto em nuvem com camada gratuita, e
+serve tambem para quem clona o repositorio e nao quer baixar 9 GB de peso.
 
-A ordem de deteccao reflete isso: Ollama primeiro se o servidor local responder,
-Groq como alternativa. `COPILOT_PROVEDOR=groq` forca a escolha.
+A ordem de deteccao ja foi a inversa. Mudou por medida, nao por gosto: a
+avaliacao de 20 perguntas (`docs/eval-copiloto.json`) mostrou o `qwen2.5:14b`
+quebrando POR COMPLETO em 3 delas -- respondendo em tailandes, sem chamar
+ferramenta nenhuma -- alem de ficar atras nas tres metricas:
+
+    ferramenta certa    80%  ->  100%
+    respostas aterradas 60%  ->   90%
+    atribuicao certa    70%  ->   85%
+
+Quinze por cento de falha catastrofica e caro demais para ser o padrao. O local
+continua disponivel e selecionavel na pagina: quando o dado nao pode sair da
+rede, essa restricao vence a qualidade, e quem olha a tela e quem sabe disso.
+
+`COPILOT_PROVEDOR=ollama` forca o local.
 
 ## A armadilha: modelo sem tool calling
 
@@ -155,7 +166,10 @@ def groq(modelo: str | None = None) -> Provedor | None:
 
 
 def detectar() -> Provedor:
-    """Escolhe o provedor disponivel. Ollama primeiro; Groq como alternativa.
+    """Escolhe o provedor disponivel. Groq primeiro; Ollama como alternativa.
+
+    A ordem vem da avaliacao, nao de preferencia: o modelo local falha por
+    completo em 15% das perguntas (ver o docstring do modulo).
 
     `COPILOT_PROVEDOR=ollama|groq` forca a escolha e faz a indisponibilidade
     virar erro em vez de silenciosamente cair no outro -- que e o que se quer em
@@ -176,13 +190,14 @@ def detectar() -> Provedor:
     if forcado:
         raise ProvedorIndisponivel(f"COPILOT_PROVEDOR={forcado!r} nao e reconhecido. Use 'ollama' ou 'groq'.")
 
-    for tentativa in (ollama, groq):
+    for tentativa in (groq, ollama):
         if (p := tentativa()) is not None:
             return p
 
     raise ProvedorIndisponivel(
-        "Nenhum provedor disponivel. Suba o Ollama com um modelo que suporte ferramentas "
-        "(`ollama pull qwen2.5:14b`) ou defina GROQ_API_KEY."
+        "Nenhum provedor disponivel. Defina GROQ_API_KEY no `.env` (chave gratuita "
+        "em https://console.groq.com/keys) ou suba o Ollama com um modelo que "
+        "suporte ferramentas (`ollama pull qwen2.5:14b`)."
     )
 
 
@@ -199,11 +214,13 @@ def disponiveis() -> list[Provedor]:
 
     `detectar` responde "qual usar"; esta responde "quais existem", que e o que
     uma interface precisa para oferecer a escolha. A diferenca importa porque a
-    troca nao e cosmetica: local custa ~1 min por pergunta e nao manda dado para
-    fora; a Groq responde em segundos e manda. Quem esta olhando a tela e quem
-    deveria decidir isso, nao a ordem de um `for` no codigo.
+    troca nao e cosmetica: local custa ~1 min por pergunta, erra mais e nao
+    manda dado para fora; a Groq responde em segundos, acerta mais e manda. Quem
+    esta olhando a tela e quem deveria decidir isso, nao a ordem de um `for`.
+
+    Mesma ordem de `detectar`: o primeiro da lista e o padrao da interface.
     """
-    return [p for p in (ollama(), groq()) if p is not None]
+    return [p for p in (groq(), ollama()) if p is not None]
 
 
 def criar_cliente(provedor: Provedor):

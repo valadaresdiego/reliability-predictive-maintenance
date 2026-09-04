@@ -66,10 +66,11 @@ from engineering.copilot import agent, grounding, providers
 # frente, e marcou TROCADO todo fato de contagem dos dois modelos -- 56% e 35%
 # de "erro" que era defeito da medida, nao das respostas.
 #
-# 60 a frente cobre "MTBF (tempo medio entre falhas): 258,7" sem alcancar a
-# proxima linha de uma lista. 40 atras cobre "55,78 % corresponde a custos
-# corretivos", que e a distancia real dessa construcao.
-JANELA_DEPOIS = 60
+# 90 a frente cobre "no mes mais recente (outubro 2024) foi 100 %", onde o valor
+# fica a 66 caracteres do rotulo. 40 atras cobre "55,78 % corresponde a custos
+# corretivos". Janelas largas so sao seguras porque identificadores e datas sao
+# mascarados antes da busca -- sem isso, mais janela e mais numero espurio.
+JANELA_DEPOIS = 90
 JANELA_ANTES = 40
 
 # Token com letra E digito: identificador ou codigo, nunca medida.
@@ -77,6 +78,11 @@ JANELA_ANTES = 40
 # da busca -- "EQ-TST-0173" fica a 10 caracteres do rotulo "RUL" e vencia o
 # 4,61 que estava a 48, marcando TROCADO uma resposta correta.
 _IDENTIFICADOR = re.compile(r"\b(?=[\w‑-]*[A-Za-z])(?=[\w‑-]*\d)[\w‑-]+\b")
+
+# Ano de quatro digitos. Data nao e medida, pela mesma razao que identificador
+# nao e -- e "(outubro 2024) foi 100 %" tinha o 2024 vencendo o 100 por
+# proximidade, marcando TROCADA uma resposta correta do gpt-oss-120b.
+_ANO = re.compile(r"\b(?:19|20)\d{2}\b")
 
 
 class Atribuicao(StrEnum):
@@ -155,30 +161,50 @@ class _Candidato:
     janela: str
 
 
-def _sem_identificadores(janela: str) -> str:
-    """Apaga codigos e ids, preservando o comprimento.
+def _apagar(padrao: re.Pattern, janela: str) -> str:
+    """Espacos no lugar, e nao remocao: o criterio e proximidade, e encurtar a
+    janela mudaria quem ganha."""
+    return padrao.sub(lambda m: " " * len(m.group()), janela)
 
-    Espacos no lugar, e nao remocao, para as distancias continuarem valendo: o
-    criterio de atribuicao e proximidade, e encurtar a janela mudaria quem ganha.
+
+def _so_medidas(janela: str) -> str:
+    """Deixa na janela so o que pode ser uma medida.
+
+    Codigos ("EQ-TRN-0048", "XX99") e anos ("outubro 2024") sao nomes e datas,
+    nao valores medidos -- e por proximidade venciam o numero certo.
     """
-    return _IDENTIFICADOR.sub(lambda m: " " * len(m.group()), janela)
+    return _apagar(_ANO, _apagar(_IDENTIFICADOR, janela))
 
 
-def _candidato_antes(janela: str) -> _Candidato | None:
-    """O ultimo numero da janela anterior ao rotulo -- o mais proximo dele."""
+def _candidato_antes(janela: str, cortada: bool) -> _Candidato | None:
+    """O ultimo numero da janela anterior ao rotulo -- o mais proximo dele.
+
+    `cortada` diz se a janela bateu no limite de tamanho ou no inicio do texto.
+    So no primeiro caso um numero encostado na borda e suspeito de truncamento:
+    texto que COMECA com o numero ("12 ativos em P1") nao esta cortado.
+    """
     achados = grounding.extrair_numeros_do_texto(janela)
     if not achados:
         return None
     escrito, valor, _ = achados[-1]
+    if cortada and janela.rfind(escrito) == 0:
+        return None
     return _Candidato(len(janela) - (janela.rfind(escrito) + len(escrito)), escrito, valor, janela)
 
 
-def _candidato_depois(janela: str) -> _Candidato | None:
-    """O primeiro numero da janela seguinte ao rotulo -- o mais proximo dele."""
+def _candidato_depois(janela: str, cortada: bool) -> _Candidato | None:
+    """O primeiro numero da janela seguinte ao rotulo -- o mais proximo dele.
+
+    Numero truncado nao e numero: foi assim que "(outubro 2024)" virou "20".
+    Mas so quando a janela foi CORTADA -- se ela acabou junto com o texto, o
+    numero esta inteiro.
+    """
     achados = grounding.extrair_numeros_do_texto(janela)
     if not achados:
         return None
     escrito, valor, _ = achados[0]
+    if cortada and janela.find(escrito) + len(escrito) == len(janela):
+        return None
     return _Candidato(janela.find(escrito), escrito, valor, janela)
 
 
@@ -205,11 +231,16 @@ def valor_perto_do_rotulo(texto: str, rotulos: Sequence[str], esperado: float) -
             achou_rotulo = True
             # As janelas saem do texto ORIGINAL: normalizar so serve para achar
             # o rotulo; o numero precisa dos separadores como o modelo escreveu.
-            antes = _sem_identificadores(texto[max(0, casamento.start() - JANELA_ANTES) : casamento.start()])
-            depois = _sem_identificadores(texto[casamento.end() : casamento.end() + JANELA_DEPOIS])
+            inicio, fim = casamento.start() - JANELA_ANTES, casamento.end() + JANELA_DEPOIS
+            antes = _so_medidas(texto[max(0, inicio) : casamento.start()])
+            depois = _so_medidas(texto[casamento.end() : fim])
             # "depois" primeiro: no empate `min` devolve o primeiro da lista, e a
             # forma de rotulo explicito ("MTBF: 258,7") deve ganhar.
-            candidatos += [c for c in (_candidato_depois(depois), _candidato_antes(antes)) if c]
+            candidatos += [
+                c
+                for c in (_candidato_depois(depois, fim < len(texto)), _candidato_antes(antes, inicio > 0))
+                if c
+            ]
 
     if not candidatos:
         return Atribuicao.TROCADO if achou_rotulo else Atribuicao.AUSENTE
@@ -288,6 +319,32 @@ class Placar:
     @property
     def falhas(self) -> int:
         return sum(1 for r in self.resultados if r.erro is not None)
+
+
+# As metricas do placar, na ordem em que sao reportadas. Existe para a faixa de
+# repeticoes nao ter uma lista propria que possa divergir da do relatorio.
+METRICAS = (
+    ("ferramenta certa", "pct_ferramenta_certa"),
+    ("respostas aterradas", "pct_aterrado"),
+    ("atribuicao certa", "pct_atribuicao_certa"),
+    ("atribuicao TROCADA", "pct_atribuicao_trocada"),
+    ("segundos por pergunta", "segundos_medios"),
+)
+
+
+def faixa(placares: Sequence[Placar]) -> dict[str, tuple[float, float]]:
+    """Minimo e maximo de cada metrica entre repeticoes.
+
+    Existe porque UMA rodada nao e um numero, e apresenta-la como se fosse e o
+    mesmo erro que a avaliacao denuncia no modelo. A Groq nao e determinista
+    mesmo com temperatura 0 -- roteamento de MoE e batching variam entre
+    requisicoes --, e a mesma pergunta muda de veredito entre execucoes. Faixa
+    diz o que uma amostra pequena permite afirmar; media sozinha nao.
+    """
+    return {
+        rotulo: (min(getattr(p, campo) for p in placares), max(getattr(p, campo) for p in placares))
+        for rotulo, campo in METRICAS
+    }
 
 
 def rodar(

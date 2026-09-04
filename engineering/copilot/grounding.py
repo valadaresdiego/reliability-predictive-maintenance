@@ -272,15 +272,37 @@ def corresponde(valor: float, texto: str, contexto: str, esperados: set[float]) 
     return False
 
 
-def verificar(texto: str, resultados: list[Any]) -> Veredito:
+# Token com letra E digito: identificador ou codigo, nunca medida.
+# "EQ-TRN-0048", "BR02", "XX99", "P1".
+_IDENTIFICADOR = re.compile(r"\b(?=[\w‑-]*[A-Za-z])(?=[\w‑-]*\d)[\w‑-]+\b")
+
+
+def numeros_de_identificadores(texto: str) -> set[float]:
+    """Numeros que so aparecem dentro de codigos, nunca soltos.
+
+    Serve para dispensar o que o usuario escreveu na PERGUNTA: perguntar "como
+    esta a planta XX99?" fazia o `99` da resposta ser reportado como numero sem
+    origem, nos dois modelos avaliados. Repetir um codigo que o usuario digitou
+    nao e inventar medida.
+
+    So os de dentro de identificador, e nao todos os numeros da pergunta, de
+    proposito: "o MTBF e 500 dias?" nao pode transformar 500 em valor aterrado
+    -- ai o usuario passaria a ser fonte de verdade sobre a frota.
+    """
+    return {n for token in _IDENTIFICADOR.findall(texto) for n in extrair_numeros_de(token)}
+
+
+def verificar(texto: str, resultados: list[Any], pergunta: str = "") -> Veredito:
     """Confere se cada numero do texto aparece nos resultados das ferramentas.
 
     Args:
         texto: A resposta final do modelo.
         resultados: Os resultados de ferramenta daquela conversa, na forma como
             foram devolvidos (dicts) ou como JSON serializado.
+        pergunta: A pergunta do usuario. So os numeros dentro de IDENTIFICADORES
+            dela contam como origem -- ver `numeros_de_identificadores`.
     """
-    disponiveis: set[float] = set()
+    disponiveis: set[float] = numeros_de_identificadores(pergunta)
     for r in resultados:
         if isinstance(r, str):
             try:

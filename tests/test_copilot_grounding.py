@@ -196,6 +196,33 @@ class TestIdentificadoresNaoSaoNegativos:
         assert not grounding.verificar("Variacao de -5,2 pontos.", [{"delta": 5.2}]).aterrado
 
 
+class TestIdentificadorDaPergunta:
+    """Repetir um codigo que o usuario digitou nao e inventar medida.
+
+    Perguntar "como esta a planta XX99?" fazia o `99` da resposta ser reportado
+    como numero sem origem -- nos DOIS modelos avaliados, porque a resposta certa
+    ("nao ha ativos em XX99") obrigatoriamente repete o codigo.
+    """
+
+    def test_codigo_da_pergunta_tem_origem(self) -> None:
+        v = grounding.verificar("A planta XX99 nao tem ativos.", [], pergunta="Como esta a planta XX99?")
+        assert v.aterrado, v.resumo
+
+    def test_sem_a_pergunta_continua_suspeito(self) -> None:
+        """O parametro e opcional; sem ele nada muda."""
+        assert not grounding.verificar("A planta XX99 nao tem ativos.", []).aterrado
+
+    def test_numero_solto_da_pergunta_nao_conta(self) -> None:
+        """So identificador. Senao o usuario vira fonte de verdade sobre a frota."""
+        v = grounding.verificar("Sim, o MTBF e de 500 dias.", [], pergunta="O MTBF e 500 dias?")
+        assert not v.aterrado
+
+    def test_id_inventado_continua_sendo_pego(self) -> None:
+        """A correcao nao pode custar a deteccao de ativo inexistente."""
+        v = grounding.verificar("O EQ-TST-9999 lidera.", [{"asset_id": "EQ-TST-0173"}], pergunta="Qual lidera a fila?")
+        assert not v.aterrado
+
+
 class TestDispensados:
     def test_ano_nao_precisa_de_origem(self) -> None:
         assert grounding.verificar("Desde 2024 o ativo nao falha.", [RESULTADO]).aterrado

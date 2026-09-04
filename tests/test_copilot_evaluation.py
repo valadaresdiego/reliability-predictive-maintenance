@@ -87,6 +87,21 @@ class TestAtribuicao:
         texto = "A planta BR02 tem 99 ativos em operacao."
         assert valor_perto_do_rotulo(texto, ("ativos em operacao", "ativos"), 62) is Atribuicao.TROCADO
 
+    def test_identificador_nao_vence_o_valor(self) -> None:
+        """Regressao: "EQ-TST-0173" a 10 chars do rotulo vencia o 4,61 a 48."""
+        texto = "O ativo no topo e **EQ-TST-0173**. O RUL previsto para ele e **4,61 ciclos**."
+        assert valor_perto_do_rotulo(texto, ("RUL",), 4.61) is Atribuicao.CERTO
+
+    def test_ano_nao_vence_o_valor(self) -> None:
+        """Regressao: "(outubro 2024) foi 100 %" -- data nao e medida."""
+        texto = "A disponibilidade do ativo no mes mais recente (outubro 2024) foi **100 %**."
+        assert valor_perto_do_rotulo(texto, ("disponibilidade",), 100.0) is Atribuicao.CERTO
+
+    def test_numero_cortado_pela_janela_nao_conta(self) -> None:
+        """Numero truncado nao e numero: foi assim que "2024" virou "20"."""
+        texto = "MTBF" + " x" * 44 + "2024"
+        assert valor_perto_do_rotulo(texto, ("MTBF",), 2024) is Atribuicao.TROCADO
+
     def test_rotulo_explicito_ganha_no_empate(self) -> None:
         """"1.000. MTBF: 258,7" -- o valor rotulado vence o numero anterior."""
         texto = "Custo 1.000. MTBF: 258,7 dias."

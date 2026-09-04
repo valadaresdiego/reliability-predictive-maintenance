@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 from engineering.copilot import providers
-from engineering.copilot.evaluation import Atribuicao, Placar, Resultado, rodar
+from engineering.copilot.evaluation import METRICAS, Atribuicao, Placar, Resultado, faixa, rodar
 from engineering.copilot.perguntas import PERGUNTAS
 
 SIMBOLO = {Atribuicao.CERTO: "ok", Atribuicao.TROCADO: "TROCADO", Atribuicao.AUSENTE: "ausente"}
@@ -33,6 +33,21 @@ def _linha(r: Resultado) -> str:
     if r.atribuicoes:
         marcas.append(", ".join(f"{k}={SIMBOLO[v]}" for k, v in r.atribuicoes.items()))
     return f"  {r.pergunta_id:22} {r.segundos:5.1f}s  " + " | ".join(marcas)
+
+
+def _faixa(placares: list[Placar]) -> str:
+    """Consolidado de varias repeticoes do mesmo provedor.
+
+    Reporta a FAIXA, e nao a media: uma rodada de 20 perguntas nao e um numero,
+    e apresenta-la como se fosse e o mesmo erro que a avaliacao denuncia no
+    modelo -- afirmar com confianca o que a evidencia nao sustenta.
+    """
+    campos = dict(METRICAS)
+    linhas = [f"\n=== {placares[0].modelo} ({placares[0].provedor}) -- {len(placares)} repeticoes ==="]
+    for rotulo, (minimo, maximo) in faixa(placares).items():
+        por_rodada = " ".join(f"{getattr(x, campos[rotulo]):.1f}" for x in placares)
+        linhas.append(f"  {rotulo:22} {minimo:5.1f} a {maximo:5.1f}   (por rodada: {por_rodada})")
+    return "\n".join(linhas)
 
 
 def _placar(p: Placar) -> str:
@@ -51,8 +66,16 @@ def _placar(p: Placar) -> str:
 
 
 def _como_json(placares: list[Placar]) -> dict:
+    # Sufixo por repeticao: varias rodadas do mesmo modelo colidiriam na chave, e
+    # o JSON existe justamente para auditar a variacao entre elas.
+    vistos: dict[str, int] = {}
+
+    def _chave(modelo: str) -> str:
+        vistos[modelo] = vistos.get(modelo, 0) + 1
+        return modelo if vistos[modelo] == 1 else f"{modelo}#{vistos[modelo]}"
+
     return {
-        p.modelo: {
+        _chave(p.modelo): {
             "provedor": p.provedor,
             "respondidas": len(p.respondidas),
             "falhas": p.falhas,
@@ -85,6 +108,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--provedor", choices=["ollama", "groq"], help="Forca um provedor.")
     parser.add_argument("--ambos", action="store_true", help="Roda nos dois provedores disponiveis.")
     parser.add_argument("--saida", type=Path, help="Grava o resultado detalhado em JSON.")
+    parser.add_argument(
+        "--repeticoes",
+        type=int,
+        default=1,
+        help="Roda o conjunto N vezes por provedor e reporta a FAIXA. A Groq nao e "
+        "determinista mesmo com temperatura 0, entao uma rodada so nao diz o quanto o "
+        "numero varia.",
+    )
     args = parser.parse_args(argv)
 
     if args.ambos:
@@ -98,12 +129,19 @@ def main(argv: list[str] | None = None) -> int:
         print("Nenhum provedor disponivel.", file=sys.stderr)
         return 1
 
+    voltas = max(1, args.repeticoes)
     placares = []
     for provedor in alvos:
-        print(f"\nRodando {len(PERGUNTAS)} perguntas contra {provedor.descricao()}...", flush=True)
-        placar = rodar(PERGUNTAS, provedor, ao_terminar=lambda r: print(_linha(r), flush=True))
-        placares.append(placar)
-        print(_placar(placar), flush=True)
+        do_provedor = []
+        for volta in range(voltas):
+            sufixo = f" (rodada {volta + 1}/{voltas})" if voltas > 1 else ""
+            print(f"\nRodando {len(PERGUNTAS)} perguntas contra {provedor.descricao()}{sufixo}...", flush=True)
+            placar = rodar(PERGUNTAS, provedor, ao_terminar=lambda r: print(_linha(r), flush=True))
+            do_provedor.append(placar)
+            print(_placar(placar), flush=True)
+        if len(do_provedor) > 1:
+            print(_faixa(do_provedor), flush=True)
+        placares += do_provedor
 
     if args.saida:
         args.saida.write_text(json.dumps(_como_json(placares), ensure_ascii=False, indent=2), encoding="utf-8")

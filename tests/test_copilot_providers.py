@@ -90,20 +90,20 @@ class TestGroq:
 
 
 class TestDeteccao:
-    def test_ollama_tem_preferencia(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """Local primeiro: sem custo por token e sem dado de operacao saindo da rede."""
+    def test_groq_tem_preferencia(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """A ordem vem da avaliacao: o local falha por completo em 15% das perguntas."""
         _ollama_com(monkeypatch, [QWEN])
-        monkeypatch.setenv("GROQ_API_KEY", "gsk_x")
-        assert providers.detectar().nome == "ollama"
-
-    def test_cai_para_groq_sem_ollama(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        _ollama_com(monkeypatch, None)
         monkeypatch.setenv("GROQ_API_KEY", "gsk_x")
         assert providers.detectar().nome == "groq"
 
+    def test_cai_para_ollama_sem_chave(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Sem chave o local ainda serve -- pior, mas melhor que nada."""
+        _ollama_com(monkeypatch, [QWEN])
+        assert providers.detectar().nome == "ollama"
+
     def test_sem_nenhum_levanta_com_instrucao(self, monkeypatch: pytest.MonkeyPatch) -> None:
         _ollama_com(monkeypatch, None)
-        with pytest.raises(providers.ProvedorIndisponivel, match="ollama pull"):
+        with pytest.raises(providers.ProvedorIndisponivel, match="GROQ_API_KEY"):
             providers.detectar()
 
     def test_forcar_groq_nao_cai_no_ollama(self, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -147,10 +147,11 @@ class TestDeteccao:
 class TestOferecerEscolha:
     """`detectar` responde "qual usar"; `disponiveis`, "quais existem"."""
 
-    def test_lista_os_dois_quando_ambos_existem(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    def test_lista_os_dois_na_ordem_de_preferencia(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """O primeiro da lista e o padrao da interface, entao a ordem importa."""
         _ollama_com(monkeypatch, [QWEN])
         monkeypatch.setenv("GROQ_API_KEY", "gsk_x")
-        assert [p.nome for p in providers.disponiveis()] == ["ollama", "groq"]
+        assert [p.nome for p in providers.disponiveis()] == ["groq", "ollama"]
 
     def test_lista_so_o_que_existe(self, monkeypatch: pytest.MonkeyPatch) -> None:
         _ollama_com(monkeypatch, None)

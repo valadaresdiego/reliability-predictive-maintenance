@@ -283,7 +283,7 @@ def responder(
             fechando = True
 
     resposta.texto = texto_final
-    resposta.veredito = grounding.verificar(resposta.texto, resposta.resultados)
+    resposta.veredito = grounding.verificar(resposta.texto, resposta.resultados, pergunta)
 
     if not resposta.veredito.aterrado:
         logger.warning("Numeros sem origem em ferramenta: %s", resposta.veredito.resumo)

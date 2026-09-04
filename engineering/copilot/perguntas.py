@@ -37,7 +37,10 @@ ROTULOS = {
     "mtbf": ("MTBF", "tempo medio entre falhas", "tempo médio entre falhas"),
     "mttr": ("MTTR", "tempo medio de reparo", "tempo médio de reparo"),
     "rul": ("RUL", "vida util restante", "vida útil restante", "ciclos restantes"),
-    "custo_total": ("custo total", "custo acumulado"),
+    # As variantes vieram das RESPOSTAS reais, nao de imaginacao: o qwen escreveu
+    # "gastou um total de R$ 28.9...", que "custo total" nao alcanca. Ampliar por
+    # frase observada e legitimo; inventar variante por precaucao so afrouxa.
+    "custo_total": ("custo total", "custo acumulado", "gastou um total", "gasto total"),
     "disponibilidade": ("disponibilidade",),
     # DOIS rotulos para contagem de ativo, por especificidade. Em resposta longa
     # "ativos" sozinho casa com "Ativos em operacao: 62", "Ativos em alarme: 12"
@@ -49,8 +52,11 @@ ROTULOS = {
     "posicao": ("posicao", "posição", "lugar"),
     "pares": ("pares", "comparaveis", "comparáveis"),
     "taxa": ("taxa de falha", "falhas por ano"),
-    "producao": ("producao perdida", "produção perdida"),
-    "pct_corretivo": ("custo corretivo", "corretivo"),
+    # "perdeu uma producao de R$ X" (qwen) e "perdeu X unidades de producao"
+    # (gpt-oss) -- o numero cai antes num e depois no outro, e a janela
+    # bidirecional cobre os dois com o rotulo curto.
+    "producao": ("producao perdida", "produção perdida", "producao", "produção"),
+    "pct_corretivo": ("custo corretivo", "corretivo", "corretiva"),
 }
 
 
@@ -125,8 +131,11 @@ def _topo_da_fila() -> list[Fato]:
     f = tools.fila_de_manutencao(limite=1)
     if not f.get("ativos"):
         return []
-    primeiro = f["ativos"][0]
-    return _f("rul", primeiro.get("rul_previsto_ciclos"), "rul") + _f("posicao", primeiro.get("posicao"), "posicao")
+    # So o RUL. A pergunta e "qual ativo esta no topo e qual o RUL dele" -- a
+    # POSICAO nao e pedida, e "esta no topo da fila" ja e a resposta certa. Os
+    # dois modelos marcavam `ausente` aqui por nao escreverem "posicao 1", o que
+    # media formulacao em vez de correcao.
+    return _f("rul", f["ativos"][0].get("rul_previsto_ciclos"), "rul")
 
 
 def _fila_da_planta() -> list[Fato]:
