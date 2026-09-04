@@ -1,5 +1,7 @@
 from datetime import date, datetime
 
+import pandas as pd
+
 from engineering.synthetic.context import load_context
 from engineering.synthetic.run_all import generate_all
 
@@ -106,4 +108,12 @@ def test_lifecycle_runs_chronologically_ordered_without_overlap(cmapss_raw_dir):
             run_start = datetime.fromisoformat(run["run_start_date"])
             if previous_end is not None:
                 assert previous_end <= run_start, f"{asset_id}: ciclos sobrepostos"
-            previous_end = datetime.fromisoformat(run["run_end_date"]) if run["run_end_date"] is not None else run_start
+            # `pd.isna`, e nao `is not None`: o ciclo ABERTO (o atual) nao tem data
+            # de fim, e o gerador grava None -- mas o pandas escolhe como
+            # representar ausencia numa coluna de objeto, e versoes diferentes
+            # escolhem diferente. Com pandas 2.3 o None sobrevive; num pandas mais
+            # novo ele vira NaN, que NAO e None, e o `fromisoformat` recebia float.
+            # Passava aqui e quebrava no CI -- mesma classe do `streamlit>=1.44`
+            # resolvendo para uma versao com outro comportamento.
+            fim = run["run_end_date"]
+            previous_end = run_start if pd.isna(fim) else datetime.fromisoformat(fim)

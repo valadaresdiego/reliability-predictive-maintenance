@@ -274,12 +274,29 @@ esperada e apura tres metricas.
 
 | | `qwen2.5:14b` (local) | `openai/gpt-oss-120b` (Groq) |
 |---|---:|---:|
-| Perguntas respondidas | 20/20 | 20/20 |
-| **Ferramenta certa** | 80,0% | **100,0%** |
-| **Respostas aterradas** | 60,0% | **90,0%** |
-| **Atribuicao certa** | 70,0% | **85,0%** |
-| Atribuicao trocada | 10,0% | 5,0% |
-| Segundos por pergunta | 38,6 | 14,8 |
+| **Ferramenta certa** | 80,0% | **91,7 – 100,0%** |
+| **Respostas aterradas** | 80,0% | **85,0 – 91,7%** |
+| **Atribuição certa** | 84,2% | **85,7 – 89,5%** |
+| Segundos por pergunta | 38,2 | **12,6 – 15,7** |
+
+A Groq aparece como **faixa de 3 repetições**, o local como número único, e a
+assimetria não é descuido: **a Groq não é determinística nem com temperatura 0**
+— roteamento de MoE e batching variam entre requisições. Entre duas execuções
+seguidas do mesmo conjunto, a atribuição foi de 100% a 78,9% *antes* das
+correções de métrica. O `qwen2.5:14b` local repete número a número.
+
+Por isso `--repeticoes N` existe e reporta faixa, não média: apresentar uma
+rodada de 20 perguntas como "o número do modelo" seria o mesmo erro que esta
+avaliação denuncia — afirmar com confiança o que a evidência não sustenta.
+
+Duas ressalvas sobre esses números, ditas antes de alguém confiar neles:
+
+- **A terceira repetição é parcial** (12 de 20). A camada gratuita da Groq tem
+  teto de 200 mil tokens por dia, e este conjunto consome ~80 mil — cabem ~2,5
+  execuções. As oito perguntas restantes voltaram 429 e ficaram fora das médias,
+  como manda `test_pergunta_que_falhou_sai_das_medias`.
+- **n=3 não é amostra.** A faixa diz que a variação existe e é da ordem de 5
+  pontos; não diz qual é a média nem o desvio.
 
 As tres metricas medem coisas diferentes, e a terceira e a que nao existia:
 
