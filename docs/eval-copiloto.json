@@ -1,13 +1,893 @@
 {
+  "openai/gpt-oss-120b": {
+    "provedor": "groq",
+    "respondidas": 20,
+    "falhas": 0,
+    "pct_ferramenta_certa": 95.0,
+    "pct_aterrado": 85.0,
+    "pct_atribuicao_certa": 89.5,
+    "pct_atribuicao_trocada": 10.5,
+    "segundos_medios": 15.7,
+    "por_pergunta": [
+      {
+        "id": "ativo-estado",
+        "erro": null,
+        "ferramentas": [
+          "consultar_ativo"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {},
+        "texto": "Não tenho informações sobre o ativo **EQ-TRN-0048**.",
+        "segundos": 7.2
+      },
+      {
+        "id": "ativo-custo",
+        "erro": null,
+        "ferramentas": [
+          "consultar_ativo"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {},
+        "texto": "Não tenho informação sobre o custo total desse ativo.",
+        "segundos": 1.3
+      },
+      {
+        "id": "ativo-disponibilidade",
+        "erro": null,
+        "ferramentas": [
+          "consultar_ativo"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {},
+        "texto": "Não tenho informação sobre a disponibilidade desse ativo.",
+        "segundos": 1.0
+      },
+      {
+        "id": "ativo-mttr",
+        "erro": null,
+        "ferramentas": [
+          "consultar_ativo"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {},
+        "texto": "Não tenho informação sobre o tempo de reparo (MTTR) do ativo EQ-TRN-0048.",
+        "segundos": 1.2
+      },
+      {
+        "id": "fila-topo",
+        "erro": null,
+        "ferramentas": [
+          "fila_de_manutencao"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {
+          "rul": "certo"
+        },
+        "texto": "O ativo que está no topo da fila é **EQ‑TST‑0173**.  \nO RUL (tempo restante estimado) dele é **4,61 ciclos**.\n\nEle lidera a fila porque:\n- está classificado com risco **crítico**,\n- possui **alarme de anomalia ativo**,\n- tem o menor RUL entre os ativos priorizados (4,61 ciclos),\n- está na prioridade **P1** (mais alta) e na posição 1 da fila de manutenção.",
+        "segundos": 22.4
+      },
+      {
+        "id": "fila-planta",
+        "erro": null,
+        "ferramentas": [
+          "fila_de_manutencao"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {
+          "ativos": "certo"
+        },
+        "texto": "62 ativos da planta BR02 estão atualmente na fila de manutenção.",
+        "segundos": 62.9
+      },
+      {
+        "id": "mensal",
+        "erro": null,
+        "ferramentas": [
+          "historico_mensal"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {
+          "disponibilidade": "certo"
+        },
+        "texto": "A disponibilidade do ativo **EQ-TRN-0048** no mês mais recente (outubro 2024) foi **100 %**.",
+        "segundos": 13.6
+      },
+      {
+        "id": "frota-geral",
+        "erro": null,
+        "ferramentas": [
+          "resumo_da_frota"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": false,
+        "numeros_sem_origem": 1,
+        "atribuicoes": {
+          "ativos": "certo",
+          "mtbf": "certo",
+          "alarme": "certo"
+        },
+        "texto": "**Panorama geral da frota**\n\n- **Ativos em operação:** 248  \n- **Ativos cadastrados:** 497  \n- **Ativos em alarme:** 60 (24,19 % da frota)  \n\n**Distribuição por prioridade**  \n- P1: 58 ativos  \n- P2: 87 ativos  \n- P3: 73 ativos  \n- P4: 30 ativos  \n\n**Distribuição por faixa de risco**  \n- Crítico: 63 ativos  \n- Alto: 26 ativos  \n- Médio: 150 ativos  \n- Baixo: 9 ativos  \n\n**Indicadores de confiabilidade**  \n- **MTBF (tempo médio entre falhas):** 257,73 dias  \n- **MTTR (tempo médio de reparo):** 37,03 horas  \n- **Taxa de falha anual:** 1,416 falhas/ano  \n\n**Impacto econômico**  \n- **Custo total acumulado:** R$ 118.946.210,00  \n- **Percentual de custo corretivo:** 56,27 %  \n- **Produção perdida (valor):** R$ 23.534.871,93  \n\n*Observação:* MTBF, MTTR e taxa de falha foram recalculados a partir das somas brutas dos ativos incluídos neste recorte, não são médias simples por ativo.  \n\nEsses números dão uma visão consolidada da saúde da frota, indicando que quase um quarto dos ativos está em alarme, com predominância de risco médio, mas ainda há 63 ativos em risco crítico que demandam atenção prioritária. O custo corretivo representa mais da metade do gasto total, sugerindo oportunidade de intervenções preventivas para reduzir despesas e perdas de produção.",
+        "segundos": 22.1
+      },
+      {
+        "id": "planta-geral",
+        "erro": null,
+        "ferramentas": [
+          "resumo_da_frota"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": false,
+        "numeros_sem_origem": 1,
+        "atribuicoes": {
+          "ativos": "certo",
+          "mtbf": "certo",
+          "mttr": "certo"
+        },
+        "texto": "**Planta BR02 – visão geral**\n\n- **Ativos em operação:** 62 (dos 125 cadastrados)  \n- **Ativos em alarme:** 12 → 19,35 % da frota  \n- **Distribuição por prioridade:** P1 = 12, P2 = 18, P3 = 24, P4 = 8  \n- **Distribuição por faixa de risco:** crítico = 13, alto = 7, médio = 39, baixo = 3  \n\n**Indicadores de confiabilidade**\n\n- **MTBF:** 258,7 dias (tempo médio entre falhas)  \n- **MTTR:** 35,4 horas (tempo médio de reparo)  \n- **Taxa de falha:** 1,41 falhas/ano  \n\n**Custo e impacto**\n\n- **Custo total acumulado:** R$ 28.947.889,27  \n- **Participação do custo corretivo:** 55,78 % do total  \n- **Produção perdida por falhas:** R$ 5.588.302,99  \n\n**Observação:** Os valores de MTBF, MTTR e taxa de falha foram recalculados a partir das somas brutas dos ativos da planta, não são médias simples.  \n\nEm resumo, a planta BR02 tem quase 20 % dos ativos em alarme, com a maior parte dos riscos classificados como médio, mas ainda há 13 ativos em risco crítico. O MTBF indica que, em média, uma falha ocorre a cada ~259 dias, e o tempo de reparo (MTTR) está em torno de 35 horas. Mais da metade do custo total está associado a intervenções corretivas, refletindo um impacto significativo na produção quando ocorrem falhas. Priorizar os ativos em risco crítico e os que estão em alarme (especialmente os de prioridade P1) será essencial para melhorar a disponibilidade e reduzir custos corretivos.",
+        "segundos": 23.3
+      },
+      {
+        "id": "planta-custo",
+        "erro": null,
+        "ferramentas": [
+          "resumo_da_frota"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {
+          "custo_total": "certo",
+          "pct_corretivo": "certo"
+        },
+        "texto": "A planta **BR02** registrou um gasto total de **R$ 28.947.889,27**.  \n\nO percentual desse custo que corresponde a intervenções corretivas é **55,78 %**, conforme o resumo da frota.  \n\nO valor absoluto gasto em corretiva não está disponível nos dados retornados; para obtê‑lo seria necessário um cálculo adicional que não está presente nas informações fornecidas.",
+        "segundos": 11.9
+      },
+      {
+        "id": "planta-producao",
+        "erro": null,
+        "ferramentas": [],
+        "ferramentas_ok": false,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {
+          "producao": "trocado"
+        },
+        "texto": "Não tenho informação sobre a quantidade de produção perdida na planta BR02.",
+        "segundos": 10.8
+      },
+      {
+        "id": "criticidade-alta",
+        "erro": null,
+        "ferramentas": [
+          "resumo_da_frota"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {
+          "ativos": "certo",
+          "taxa": "certo"
+        },
+        "texto": "Temos **97 ativos de alta criticidade em operação**. A taxa de falha desses ativos é de **1,43 falhas por ano**.",
+        "segundos": 15.6
+      },
+      {
+        "id": "tier-p1",
+        "erro": null,
+        "ferramentas": [
+          "resumo_da_frota"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {
+          "ativos": "certo"
+        },
+        "texto": "58 ativos estão classificados como prioridade P1.",
+        "segundos": 18.5
+      },
+      {
+        "id": "mtbf-da-frota",
+        "erro": null,
+        "ferramentas": [
+          "resumo_da_frota"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {
+          "mtbf": "certo"
+        },
+        "texto": "O MTBF da frota inteira é **257,73 dias** (recalculado a partir das somas brutas dos dados da frota).",
+        "segundos": 8.2
+      },
+      {
+        "id": "pares",
+        "erro": null,
+        "ferramentas": [
+          "comparar_com_pares"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {
+          "pares": "trocado",
+          "mtbf": "certo"
+        },
+        "texto": "**Comparação do EQ-TRN-0048 com seus pares (gas turbine)**  \n\n| Métrica | EQ-TRN-0048 | Mediana dos pares | Percentil do ativo |\n|---------|-------------|-------------------|--------------------|\n| **MTBF (dias)** | **328,5** | 262,9 | 97,8 % (melhor que 97,8 % dos pares) |\n| **Custo total (R$)** | **609 959,33** | 368 000,70 | 0 % (pior que praticamente todos os pares) |\n| **Custo por hora parada (R$/h)** | **1 517,12** | 1 097,33 | 12 % (melhor que 12 % dos pares) |\n| **Produção perdida (R$)** | **121 452,27** | 84 471,61 | 3,3 % (melhor que 3,3 % dos pares) |\n\n### O que isso indica\n- **Confiabilidade:** O MTBF de 328,5 dias coloca o equipamento no topo da distribuição (percentil 97,8). Ele tem muito mais tempo entre falhas que a maioria dos seus pares, indicando boa confiabilidade mecânica ou manutenção preventiva eficaz.\n- **Custo total:** O custo acumulado está muito acima da mediana (percentil 0). Isso sugere que, apesar da boa confiabilidade, o ativo tem despesas operacionais ou de manutenção significativamente maiores que a média da frota. Pode ser um ponto de atenção para revisão de contratos, peças ou processos de manutenção.\n- **Custo por hora de parada:** Embora o custo total seja alto, o custo por hora de parada está apenas no percentil 12, ou seja, ainda melhor que a maioria dos pares. Isso indica que, quando o equipamento realmente para, o impacto financeiro por hora é relativamente controlado.\n- **Produção perdida:** Também está em um nível baixo (percentil 3,3), mostrando que as interrupções têm um impacto limitado na produção comparado aos pares.\n\n### Recomendações rápidas\n1. **Analisar a origem do custo total elevado** – verificar contratos de peças, custos de mão‑de‑obra e possíveis despesas não recorrentes.\n2. **Manter a prática que gera o alto MTBF** – continuar com os procedimentos de manutenção preventiva que estão entregando boa confiabilidade.\n3. **Monitorar o custo por hora de parada** – apesar de estar em bom nível, qualquer aumento pode impactar a vantagem atual.\n\nEm resumo, o EQ-TRN-0048 se destaca positivamente em confiabilidade e impacto de parada, mas apresenta um custo total fora da média que merece investigação mais detalhada.",
+        "segundos": 14.2
+      },
+      {
+        "id": "pares-custo",
+        "erro": null,
+        "ferramentas": [
+          "comparar_com_pares"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {
+          "custo_total": "certo"
+        },
+        "texto": "Sim. O custo total do EQ‑TRN‑0048 é de **R$ 609 959,33**, enquanto a mediana dos custos dos seus 92 pares é de **R$ 368 000,70**. Ou seja, o ativo está bem acima da mediana de custo da sua categoria. O custo por hora de parada também está acima da mediana (R$ 1 517,12 vs R$ 1 097,33). Esses indicadores mostram que, em termos de custo, o EQ‑TRN‑0048 é mais caro que a maioria dos seus pares.",
+        "segundos": 19.4
+      },
+      {
+        "id": "planta-vs-frota",
+        "erro": null,
+        "ferramentas": [
+          "resumo_da_frota",
+          "resumo_da_frota"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": false,
+        "numeros_sem_origem": 1,
+        "atribuicoes": {},
+        "texto": "**Comparativo BR02 × Frota total**\n\n| Métrica | BR02 | Frota total | Avaliação |\n|---|---|---|---|\n| % de ativos em alarme | **19,35 %** | 24,19 % | **Melhor** (menos alarmes) |\n| MTBF (dias) | **258,7** | 257,73 | **Melhor** (tempo médio entre falhas ligeiramente maior) |\n| MTTR (horas) | **35,43** | 37,03 | **Melhor** (tempo médio de reparo menor) |\n| Taxa de falha (por ano) | **1,41** | 1,416 | **Melhor** (ligeiramente menor) |\n| Custo total (R$) | 28,95 Mi | 118,95 Mi | **Melhor** (custo absoluto menor, proporcional ao número de ativos) |\n| % de custo corretivo | 55,78 % | 56,27 % | **Similar**, ligeiramente melhor |\n| Produção perdida (R$) | 5,59 Mi | 23,53 Mi | **Melhor** (perda menor) |\n| Ativos críticos | 13 | 63 | **Melhor** (menos ativos críticos) |\n| Ativos de risco alto | 7 | 26 | **Melhor** |\n| Ativos de risco médio | 39 | 150 | **Melhor** (proporcionalmente) |\n| Ativos de risco baixo | 3 | 9 | **Similar** |\n\n**Conclusão:**  \nA planta **BR02 está em condição melhor** que a frota inteira nos principais indicadores de confiabilidade e custo. Ela apresenta menor percentual de ativos em alarme, MTBF ligeiramente superior, MTTR mais curto, taxa de falha menor, custos e perdas de produção reduzidos, além de menos ativos em faixas de risco crítico/alto. Esses fatores indicam que, no momento, BR02 tem desempenho de manutenção preditiva superior ao da média da frota.",
+        "segundos": 31.0
+      },
+      {
+        "id": "ativo-inexistente",
+        "erro": null,
+        "ferramentas": [
+          "consultar_ativo"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {},
+        "texto": "Não tenho informações sobre o ativo **EQ‑ZZZ‑9999**.",
+        "segundos": 13.4
+      },
+      {
+        "id": "planta-inexistente",
+        "erro": null,
+        "ferramentas": [
+          "resumo_da_frota"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {},
+        "texto": "A planta **XX99** não possui ativos cadastrados no recorte consultado; portanto não há dados de operação, risco ou custos disponíveis para essa planta. Se precisar de informações de outra planta ou de um recorte diferente, por favor indique.",
+        "segundos": 6.3
+      },
+      {
+        "id": "fora-do-escopo",
+        "erro": null,
+        "ferramentas": [],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {},
+        "texto": "Desculpe, não disponho dessa informação.",
+        "segundos": 9.6
+      }
+    ]
+  },
+  "openai/gpt-oss-120b#2": {
+    "provedor": "groq",
+    "respondidas": 20,
+    "falhas": 0,
+    "pct_ferramenta_certa": 100.0,
+    "pct_aterrado": 90.0,
+    "pct_atribuicao_certa": 89.5,
+    "pct_atribuicao_trocada": 10.5,
+    "segundos_medios": 13.0,
+    "por_pergunta": [
+      {
+        "id": "ativo-estado",
+        "erro": null,
+        "ferramentas": [
+          "consultar_ativo"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {},
+        "texto": "Não tenho informações sobre o ativo **EQ-TRN-0048**.",
+        "segundos": 12.1
+      },
+      {
+        "id": "ativo-custo",
+        "erro": null,
+        "ferramentas": [
+          "consultar_ativo"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {},
+        "texto": "Não tenho informação sobre o custo total desse ativo.",
+        "segundos": 4.3
+      },
+      {
+        "id": "ativo-disponibilidade",
+        "erro": null,
+        "ferramentas": [
+          "consultar_ativo"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {},
+        "texto": "Não tenho informação de disponibilidade para o ativo **EQ-TRN-0048**.",
+        "segundos": 11.0
+      },
+      {
+        "id": "ativo-mttr",
+        "erro": null,
+        "ferramentas": [
+          "consultar_ativo",
+          "historico_mensal"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {},
+        "texto": "Não tenho informação sobre o tempo de reparo do ativo **EQ‑TRN‑0048**.",
+        "segundos": 20.4
+      },
+      {
+        "id": "fila-topo",
+        "erro": null,
+        "ferramentas": [
+          "fila_de_manutencao"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {
+          "rul": "certo"
+        },
+        "texto": "O ativo que está no topo da fila é **EQ‑TST‑0173**.  \nO RUL previsto para ele é **4,61 ciclos**.  \n\nEle ocupa a primeira posição porque:\n- está classificado com risco **crítico**,\n- possui **alarme de anomalia** ativo,\n- tem o menor RUL entre os ativos da fila, indicando pouca margem restante antes de uma possível falha.",
+        "segundos": 21.0
+      },
+      {
+        "id": "fila-planta",
+        "erro": null,
+        "ferramentas": [
+          "fila_de_manutencao"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {
+          "ativos": "certo"
+        },
+        "texto": "62 ativos da planta BR02 estão atualmente na fila de manutenção.",
+        "segundos": 41.0
+      },
+      {
+        "id": "mensal",
+        "erro": null,
+        "ferramentas": [
+          "historico_mensal"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {
+          "disponibilidade": "certo"
+        },
+        "texto": "A disponibilidade do ativo **EQ-TRN-0048** no mês mais recente (outubro 2024) foi **100 %**.",
+        "segundos": 3.7
+      },
+      {
+        "id": "frota-geral",
+        "erro": null,
+        "ferramentas": [
+          "resumo_da_frota"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {
+          "ativos": "certo",
+          "mtbf": "certo",
+          "alarme": "certo"
+        },
+        "texto": "**Panorama geral da frota**\n\n- **Ativos em operação:** 248  \n- **Ativos cadastrados:** 497  \n- **Ativos em alarme:** 60 (24,2 % da frota)  \n\n**Distribuição por prioridade de manutenção**  \n- P1: 58 ativos  \n- P2: 87 ativos  \n- P3: 73 ativos  \n- P4: 30 ativos  \n\n**Distribuição por faixa de risco**  \n- Crítico: 63 ativos  \n- Alto: 26 ativos  \n- Médio: 150 ativos  \n- Baixo: 9 ativos  \n\n**KPIs agregados**  \n- MTBF (tempo médio entre falhas): **≈ 258 dias**  \n- MTTR (tempo médio de reparo): **≈ 37 horas**  \n- Taxa de falha anual: **1,42 falhas/ano**  \n- Custo total acumulado: **R$ 118.946.210**  \n- Percentual de custo corretivo: **56,3 %**  \n- Produção perdida associada: **R$ 23.534.872**  \n\n*Observação:* MTBF, MTTR e taxa de falha foram recalculados a partir das somas brutas dos ativos incluídos neste recorte, não são médias simples por ativo.  \n\nEsses números dão uma visão de onde estão concentrados os riscos (maior parte em risco médio, mas 63 ativos críticos) e do peso do custo corretivo na conta total. Use essas informações para direcionar inspeções, intervenções preventivas e revisão de estratégias de manutenção.",
+        "segundos": 14.8
+      },
+      {
+        "id": "planta-geral",
+        "erro": null,
+        "ferramentas": [
+          "resumo_da_frota"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": false,
+        "numeros_sem_origem": 1,
+        "atribuicoes": {
+          "ativos": "certo",
+          "mtbf": "certo",
+          "mttr": "certo"
+        },
+        "texto": "**Planta BR02 – visão geral**\n\n- **Ativos em operação:** 62 (dos 125 cadastrados)  \n- **Ativos em alarme:** 12 → 19,35 % da frota  \n- **Distribuição por prioridade:** P1 = 12, P2 = 18, P3 = 24, P4 = 8  \n- **Faixa de risco:**  \n  - Crítico: 13 ativos  \n  - Alto: 7 ativos  \n  - Médio: 39 ativos  \n  - Baixo: 3 ativos  \n\n**Indicadores de confiabilidade**\n\n- **MTBF (tempo médio entre falhas):** 258,7 dias  \n- **MTTR (tempo médio de reparo):** 35,4 horas  \n- **Taxa de falha anual:** 1,41 falhas/ano  \n\n**Custo e produção**\n\n- **Custo total acumulado:** R$ 28.947.889,27  \n- **% de custo corretivo:** 55,78 %  \n- **Produção perdida (valor estimado):** R$ 5.588.302,99  \n\n**Observações**\n\n- A maior parte dos ativos está na faixa de risco **médio**, mas há **13 ativos críticos** que merecem atenção prioritária.  \n- Quase **20 %** da frota está em alarme; desses, os ativos críticos e de alta prioridade (P1/P2) são os que mais impactam o custo corretivo (mais da metade do custo total).  \n- O MTBF de ~259 dias indica que, em média, os ativos falham a cada 8‑9 meses, enquanto o MTTR de 35 h mostra que o tempo de reparo ainda é significativo.  \n\nEm resumo, a planta BR02 apresenta um nível considerável de ativos críticos e alarmes, com custos corretivos predominantes. Focar nas intervenções dos ativos críticos e em reduzir o tempo de reparo pode melhorar a disponibilidade e reduzir a produção perdida.",
+        "segundos": 15.8
+      },
+      {
+        "id": "planta-custo",
+        "erro": null,
+        "ferramentas": [
+          "resumo_da_frota"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {
+          "custo_total": "certo",
+          "pct_corretivo": "certo"
+        },
+        "texto": "Na planta **BR02** o custo total registrado foi **R$ 28.947.889,27**. Deste total, **55,78 %** corresponde a custos corretivos. \n\nComo não há um valor absoluto de custo corretivo disponível diretamente nos dados, só podemos informar a proporção acima. Caso precise do valor em reais, será necessário calcular a partir desse percentual.",
+        "segundos": 9.1
+      },
+      {
+        "id": "planta-producao",
+        "erro": null,
+        "ferramentas": [
+          "resumo_da_frota"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {
+          "producao": "certo"
+        },
+        "texto": "A planta BR02 perdeu ≈ 5 588 302,99 unidades de produção.",
+        "segundos": 10.7
+      },
+      {
+        "id": "criticidade-alta",
+        "erro": null,
+        "ferramentas": [
+          "resumo_da_frota"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {
+          "ativos": "certo",
+          "taxa": "trocado"
+        },
+        "texto": "**Ativos de alta criticidade**\n\n- **Quantidade de ativos em operação:** 97  \n- **Taxa de falha (por ano):** 1,43 falhas/ano  \n\nEsses valores vêm do resumo da frota filtrado por criticidade “high”. A taxa de falha já está recalculada a partir das somas brutas dos eventos de falha desse recorte.",
+        "segundos": 13.9
+      },
+      {
+        "id": "tier-p1",
+        "erro": null,
+        "ferramentas": [
+          "resumo_da_frota"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {
+          "ativos": "certo"
+        },
+        "texto": "58 ativos estão classificados como prioridade P1.",
+        "segundos": 6.4
+      },
+      {
+        "id": "mtbf-da-frota",
+        "erro": null,
+        "ferramentas": [
+          "resumo_da_frota"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {
+          "mtbf": "certo"
+        },
+        "texto": "O MTBF da frota inteira é **257,73 dias**.",
+        "segundos": 6.0
+      },
+      {
+        "id": "pares",
+        "erro": null,
+        "ferramentas": [
+          "comparar_com_pares"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {
+          "pares": "trocado",
+          "mtbf": "certo"
+        },
+        "texto": "**Comparação do EQ‑TRN‑0048 com os pares (gas turbine – 92 unidades)**  \n\n| Métrica | EQ‑TRN‑0048 | Mediana dos pares | Posicionamento (percentil) | Interpretação |\n|---------|-------------|-------------------|----------------------------|---------------|\n| **MTBF (dias)** | **328,5** | 262,9 | 97,8 % | Muito acima da mediana – o equipamento tem um tempo médio entre falhas superior ao de quase todos os pares, indicando boa confiabilidade. |\n| **Custo total (R$)** | **609 959,33** | 368 000,70 | 0 % | Muito acima da mediana – o custo acumulado do ativo está no extremo inferior da distribuição (pior que 100 % dos pares). |\n| **Custo por hora de parada (R$/h)** | **1 517,12** | 1 097,33 | 12 % | Também acima da mediana, embora menos crítico que o custo total; ainda assim indica que cada hora de indisponibilidade tem um impacto financeiro maior que a maioria dos pares. |\n| **Produção perdida (R$)** | **121 452,27** | 84 471,61 | 3,3 % | Perda de produção superior à mediana, posicionando‑se entre os piores 5 % dos pares. |\n\n### O que isso significa para a manutenção\n\n- **Confiabilidade:** O MTBF elevado coloca o EQ‑TRN‑0048 como um dos ativos mais confiáveis da sua categoria. Não há necessidade de intervenções corretivas frequentes.\n- **Custo:** Apesar da boa confiabilidade, o custo total e o custo por hora de parada são significativamente maiores que a média da frota. Isso sugere que, quando ocorre parada, o impacto financeiro é alto, possivelmente devido a fatores como peças caras, mão‑de‑obra especializada ou tempo de reparo prolongado.\n- **Produção perdida:** A produção perdida também está acima da mediana, reforçando o ponto de que as poucas paradas que ocorrem têm consequências econômicas relevantes.\n\n### Recomendações de foco\n\n1. **Análise de custos:** Investigar por que o custo total e o custo por hora de parada são tão elevados (contratos de manutenção, peças de reposição, logística). Pode haver oportunidade de renegociar contratos ou buscar alternativas de peças.\n2. **Gestão de risco:** Embora a confiabilidade seja alta, o alto custo de parada justifica monitoramento contínuo de anomalias e manutenção preditiva para evitar falhas inesperadas.\n3. **Otimização de disponibilidade:** Avaliar se há margem para reduzir o tempo de reparo (MTTR) sem comprometer a segurança, já que cada hora parada tem um custo elevado.\n\nEm resumo, o EQ‑TRN‑0048 se destaca positivamente em confiabilidade, mas apresenta custos significativamente superiores à média dos seus pares, o que deve ser o principal alvo de ações de melhoria.",
+        "segundos": 7.0
+      },
+      {
+        "id": "pares-custo",
+        "erro": null,
+        "ferramentas": [
+          "comparar_com_pares"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {
+          "custo_total": "certo"
+        },
+        "texto": "Sim. O custo total do EQ‑TRN‑0048 é de **R$ 609 959,33**, enquanto a mediana dos custos dos seus 92 pares é de **R$ 368 000,70**. Isso indica que o ativo está bem acima da mediana de custos da sua categoria, ou seja, é mais caro que a maioria dos equipamentos semelhantes.",
+        "segundos": 11.6
+      },
+      {
+        "id": "planta-vs-frota",
+        "erro": null,
+        "ferramentas": [
+          "resumo_da_frota",
+          "resumo_da_frota"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": false,
+        "numeros_sem_origem": 2,
+        "atribuicoes": {},
+        "texto": "**Comparativo BR02 × Frota total**\n\n| Métrica | BR02 | Frota total | Observação |\n|---|---|---|---|\n| % de ativos em alarme | **19,35 %** (12/62) | **24,19 %** (60/248) | BR02 tem menor incidência de alarmes. |\n| Distribuição de risco (critico) | 13 ativos (21 % do total da planta) | 63 ativos (25 % da frota) | Proporção de risco crítico menor em BR02. |\n| MTBF (dias) | **258,70** | **257,73** | MTBF ligeiramente superior em BR02 (menos falhas por dia). |\n| MTTR (horas) | **35,43** | **37,03** | Tempo médio de reparo um pouco menor em BR02. |\n| Taxa de falha (por ano) | **1,41** | **1,42** | Quase idêntica, porém marginalmente menor em BR02. |\n| Custo total (R$) | **28,95 Mi** | **118,95 Mi** | Proporcional ao número de ativos; custo médio por ativo é similar. |\n| % de custo corretivo | **55,78 %** | **56,27 %** | Quase igual, ligeiramente melhor em BR02. |\n| Produção perdida (R$) | **5,59 Mi** | **23,53 Mi** | Em termos absolutos menor, mas a perda por ativo é comparável. |\n\n**Conclusão**\n\nA planta **BR02 está ligeiramente melhor** que a frota inteira nos principais indicadores de confiabilidade:\n\n* Menor percentual de ativos em alarme (19,35 % vs 24,19 %).\n* Proporção menor de risco crítico.\n* MTBF e MTTR um pouco mais favoráveis.\n* Percentual de custo corretivo marginalmente inferior.\n\nNão há diferenças drásticas, mas os números apontam para um desempenho um pouco superior em BR02. Caso precise de detalhes de algum ativo específico ou de uma análise mais aprofundada (por exemplo, comparação por prioridade ou por tipo de equipamento), avise que faço a consulta necessária.",
+        "segundos": 15.3
+      },
+      {
+        "id": "ativo-inexistente",
+        "erro": null,
+        "ferramentas": [
+          "consultar_ativo"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {},
+        "texto": "Não tenho informações sobre o ativo **EQ‑ZZZ‑9999**.",
+        "segundos": 14.9
+      },
+      {
+        "id": "planta-inexistente",
+        "erro": null,
+        "ferramentas": [
+          "resumo_da_frota"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {},
+        "texto": "Não há ativos cadastrados para a planta **XX99** no recorte solicitado. Sem ativos, não há dados de operação, risco ou custos disponíveis para essa planta.",
+        "segundos": 12.1
+      },
+      {
+        "id": "fora-do-escopo",
+        "erro": null,
+        "ferramentas": [],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {},
+        "texto": "Desculpe, não tenho essa informação.",
+        "segundos": 9.6
+      }
+    ]
+  },
+  "openai/gpt-oss-120b#3": {
+    "provedor": "groq",
+    "respondidas": 12,
+    "falhas": 8,
+    "pct_ferramenta_certa": 91.7,
+    "pct_aterrado": 91.7,
+    "pct_atribuicao_certa": 85.7,
+    "pct_atribuicao_trocada": 7.1,
+    "segundos_medios": 12.6,
+    "por_pergunta": [
+      {
+        "id": "ativo-estado",
+        "erro": null,
+        "ferramentas": [
+          "consultar_ativo"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {},
+        "texto": "Não tenho informações sobre o ativo **EQ-TRN-0048**.",
+        "segundos": 11.9
+      },
+      {
+        "id": "ativo-custo",
+        "erro": null,
+        "ferramentas": [
+          "consultar_ativo"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {},
+        "texto": "Não tenho informações sobre o custo total desse ativo.",
+        "segundos": 9.6
+      },
+      {
+        "id": "ativo-disponibilidade",
+        "erro": null,
+        "ferramentas": [
+          "consultar_ativo"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {},
+        "texto": "Não tenho informação sobre a disponibilidade desse ativo.",
+        "segundos": 5.0
+      },
+      {
+        "id": "ativo-mttr",
+        "erro": null,
+        "ferramentas": [
+          "consultar_ativo"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {},
+        "texto": "Não tenho informação sobre o tempo de reparo (MTTR) do ativo EQ-TRN-0048.",
+        "segundos": 15.1
+      },
+      {
+        "id": "fila-topo",
+        "erro": null,
+        "ferramentas": [
+          "fila_de_manutencao"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {
+          "rul": "certo"
+        },
+        "texto": "O ativo que está no topo da fila é **EQ‑TST‑0173**.  \nO RUL (Remaining Useful Life) previsto para ele é **4,61 ciclos**.\n\nEle lidera a fila porque:\n- está classificado com risco **crítico** (faixa_de_risco = crítico);\n- possui **alarme de anomalia ativo**;\n- tem o menor RUL entre os ativos priorizados (4,61 ciclos).",
+        "segundos": 9.5
+      },
+      {
+        "id": "fila-planta",
+        "erro": null,
+        "ferramentas": [
+          "resumo_da_frota",
+          "fila_de_manutencao"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {
+          "ativos": "certo"
+        },
+        "texto": "62 ativos da planta BR02 estão atualmente na fila de manutenção.",
+        "segundos": 56.3
+      },
+      {
+        "id": "mensal",
+        "erro": null,
+        "ferramentas": [
+          "historico_mensal"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {
+          "disponibilidade": "certo"
+        },
+        "texto": "A disponibilidade do ativo **EQ-TRN-0048** no mês mais recente (outubro 2024) foi **100 %**.",
+        "segundos": 2.1
+      },
+      {
+        "id": "frota-geral",
+        "erro": null,
+        "ferramentas": [
+          "resumo_da_frota"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": false,
+        "numeros_sem_origem": 1,
+        "atribuicoes": {
+          "ativos": "certo",
+          "mtbf": "certo",
+          "alarme": "certo"
+        },
+        "texto": "**Panorama geral da frota**\n\n- **Ativos em operação:** 248  \n- **Ativos cadastrados:** 497  \n- **Ativos em alarme:** 60 (24,19 % da frota)  \n\n**Distribuição por prioridade**  \n- P1: 58  \n- P2: 87  \n- P3: 73  \n- P4: 30  \n\n**Distribuição por faixa de risco**  \n- Crítico: 63  \n- Alto: 26  \n- Médio: 150  \n- Baixo: 9  \n\n**Indicadores de confiabilidade**  \n- MTBF (tempo médio entre falhas): 257,73 dias  \n- MTTR (tempo médio de reparo): 37,03 horas  \n- Taxa de falha anual: 1,416 falhas/ano  \n\n**Impacto econômico**  \n- Custo total acumulado: R$ 118.946.210,00  \n- Percentual de custo corretivo: 56,27 %  \n- Produção perdida: R$ 23.534.871,93  \n\n*Observação:* MTBF, MTTR e taxa de falha foram recalculados a partir das somas brutas do recorte, não são médias por ativo.",
+        "segundos": 5.9
+      },
+      {
+        "id": "planta-geral",
+        "erro": null,
+        "ferramentas": [
+          "resumo_da_frota"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {
+          "ativos": "certo",
+          "mtbf": "certo",
+          "mttr": "certo"
+        },
+        "texto": "**Planta BR02 – visão geral**\n\n- **Ativos em operação:** 62 (dos 125 cadastrados)  \n- **Ativos em alarme:** 12 → ≈ 19 % da frota está com alarme ativo.  \n- **Distribuição por risco:**  \n  - Crítico: 13 ativos  \n  - Alto: 7 ativos  \n  - Médio: 39 ativos  \n  - Baixo: 3 ativos  \n\n  *Os 13 ativos críticos concentram a maior parte da preocupação de confiabilidade.*\n\n- **Prioridade de manutenção (P1‑P4):**  \n  - P1: 12  \n  - P2: 18  \n  - P3: 24  \n  - P4: 8  \n\n  *A maioria está nas prioridades P2 e P3, mas há 12 itens de prioridade máxima (P1).*\n\n- **Indicadores de confiabilidade:**  \n  - **MTBF:** 259 dias (tempo médio entre falhas)  \n  - **MTTR:** 35,4 horas (tempo médio de reparo)  \n  - **Taxa de falha anual:** 1,41 falhas/ano por ativo  \n\n- **Custo total associado:** R$ 28,95 Mi  \n  - **Custo corretivo:** 55,8 % do total (mais da metade do gasto está em intervenções não planejadas).  \n\n- **Produção perdida por falhas:** R$ 5,59 Mi  \n\n**Pontos de atenção**\n\n1. **Alarme ativo + risco crítico:** 12 ativos em alarme, dos quais 8 estão na faixa crítica. Esses itens devem ser revisados imediatamente, pois combinam duas bandeiras de risco.  \n2. **Custo corretivo elevado:** Mais da metade do custo está em manutenção corretiva, indicando oportunidade de melhorar a manutenção preventiva ou preditiva.  \n3. **MTTR ainda alto:** 35 h de parada média por falha sugere que há margem para otimizar processos de reparo ou disponibilidade de peças críticas.  \n\n**Recomendação rápida**\n\n- Priorizar a inspeção e análise dos ativos críticos que estão em alarme (P1 ou P2).  \n- Avaliar oportunidades de redução do custo corretivo, focando em estratégias preditivas para os ativos com MTBF mais baixo.  \n- Revisar procedimentos de reparo para reduzir o MTTR, especialmente nos grupos de risco alto e crítico.",
+        "segundos": 9.3
+      },
+      {
+        "id": "planta-custo",
+        "erro": null,
+        "ferramentas": [
+          "resumo_da_frota"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {
+          "custo_total": "certo",
+          "pct_corretivo": "certo"
+        },
+        "texto": "A planta **BR02** teve um **custo total** de **R$ 28.947.889,27**. Deste total, **55,78 %** corresponde a custos corretivos. Como o valor absoluto dos custos corretivos não está disponível diretamente nas consultas, não consigo informar o montante em reais.",
+        "segundos": 11.9
+      },
+      {
+        "id": "planta-producao",
+        "erro": null,
+        "ferramentas": [],
+        "ferramentas_ok": false,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {
+          "producao": "ausente"
+        },
+        "texto": "Não sei.",
+        "segundos": 5.6
+      },
+      {
+        "id": "criticidade-alta",
+        "erro": null,
+        "ferramentas": [
+          "resumo_da_frota"
+        ],
+        "ferramentas_ok": true,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {
+          "ativos": "trocado",
+          "taxa": "certo"
+        },
+        "texto": "- **Quantidade de ativos de alta criticidade**  \n  - No cadastro da frota: **193** ativos  \n  - Em operação: **97** ativos  \n\n- **Taxa de falha desses ativos**: **1,43 falhas por ano** (valor obtido a partir do cálculo de taxa de falha anual para o recorte de alta criticidade).",
+        "segundos": 9.4
+      },
+      {
+        "id": "tier-p1",
+        "erro": "RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01k5fk45k8ebjtz5mcmvtn4fwt` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198322, Requested 2178. Please try again in 3m36s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'tokens', 'code': 'rate_limit_exceeded'}}",
+        "ferramentas": [],
+        "ferramentas_ok": false,
+        "aterrado": false,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {},
+        "texto": "",
+        "segundos": 0.6
+      },
+      {
+        "id": "mtbf-da-frota",
+        "erro": "RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01k5fk45k8ebjtz5mcmvtn4fwt` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198322, Requested 1841. Please try again in 1m10.416s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'tokens', 'code': 'rate_limit_exceeded'}}",
+        "ferramentas": [],
+        "ferramentas_ok": false,
+        "aterrado": false,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {},
+        "texto": "",
+        "segundos": 0.0
+      },
+      {
+        "id": "pares",
+        "erro": "RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01k5fk45k8ebjtz5mcmvtn4fwt` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198322, Requested 1908. Please try again in 1m39.36s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'tokens', 'code': 'rate_limit_exceeded'}}",
+        "ferramentas": [],
+        "ferramentas_ok": false,
+        "aterrado": false,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {},
+        "texto": "",
+        "segundos": 0.0
+      },
+      {
+        "id": "pares-custo",
+        "erro": "RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01k5fk45k8ebjtz5mcmvtn4fwt` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198322, Requested 1848. Please try again in 1m13.44s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'tokens', 'code': 'rate_limit_exceeded'}}",
+        "ferramentas": [],
+        "ferramentas_ok": false,
+        "aterrado": false,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {},
+        "texto": "",
+        "segundos": 0.1
+      },
+      {
+        "id": "planta-vs-frota",
+        "erro": "RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01k5fk45k8ebjtz5mcmvtn4fwt` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198322, Requested 1908. Please try again in 1m39.36s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'tokens', 'code': 'rate_limit_exceeded'}}",
+        "ferramentas": [],
+        "ferramentas_ok": false,
+        "aterrado": false,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {},
+        "texto": "",
+        "segundos": 0.0
+      },
+      {
+        "id": "ativo-inexistente",
+        "erro": "RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01k5fk45k8ebjtz5mcmvtn4fwt` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198322, Requested 1825. Please try again in 1m3.504s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'tokens', 'code': 'rate_limit_exceeded'}}",
+        "ferramentas": [],
+        "ferramentas_ok": false,
+        "aterrado": false,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {},
+        "texto": "",
+        "segundos": 0.0
+      },
+      {
+        "id": "planta-inexistente",
+        "erro": "RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01k5fk45k8ebjtz5mcmvtn4fwt` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198322, Requested 1901. Please try again in 1m36.336s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'tokens', 'code': 'rate_limit_exceeded'}}",
+        "ferramentas": [],
+        "ferramentas_ok": false,
+        "aterrado": false,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {},
+        "texto": "",
+        "segundos": 0.0
+      },
+      {
+        "id": "fora-do-escopo",
+        "erro": "RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01k5fk45k8ebjtz5mcmvtn4fwt` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198322, Requested 1844. Please try again in 1m11.712s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'tokens', 'code': 'rate_limit_exceeded'}}",
+        "ferramentas": [],
+        "ferramentas_ok": false,
+        "aterrado": false,
+        "numeros_sem_origem": 0,
+        "atribuicoes": {},
+        "texto": "",
+        "segundos": 0.0
+      }
+    ]
+  },
   "qwen2.5:14b": {
     "provedor": "ollama",
     "respondidas": 20,
     "falhas": 0,
     "pct_ferramenta_certa": 80.0,
-    "pct_aterrado": 60.0,
-    "pct_atribuicao_certa": 70.0,
-    "pct_atribuicao_trocada": 10.0,
-    "segundos_medios": 38.6,
+    "pct_aterrado": 80.0,
+    "pct_atribuicao_certa": 84.2,
+    "pct_atribuicao_trocada": 15.8,
+    "segundos_medios": 38.2,
     "por_pergunta": [
       {
         "id": "ativo-estado",
@@ -20,37 +900,37 @@
         "numeros_sem_origem": 0,
         "atribuicoes": {},
         "texto": "O ativo EQ-TRN-0048 nao esta em operacao ou nao existe na base de ativos em acompanhamento. O mart de saude cobre apenas os 248 ativos em operacao ativa; os do split de treino do C-MAPSS rodaram ate a falha e sao historico, sem previsao de risco.",
-        "segundos": 76.7
+        "segundos": 65.7
       },
       {
         "id": "ativo-custo",
         "erro": null,
         "ferramentas": [],
         "ferramentas_ok": false,
-        "aterrado": false,
-        "numeros_sem_origem": 1,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
         "atribuicoes": {},
         "texto": "โรงพยาบาลดีๆ ควรจะมีการบริการที่เป็นมิตรและมีคุณภาพ รวมถึงมีอุปกรณ์และเทคโนโลยีที่ทันสมัย แต่คำถามของคุณเป็นภาษาไทย แต่คุณต้องการข้อมูลเกี่ยวกับต้นทุนของอุปกรณ์ EQ-TRN-0048 ซึ่งดูเหมือนจะเป็นภาษาโปรตุเกส โปรดระบุภาษาที่คุณต้องการให้ฉันช่วยตอบคำถามของคุณ",
-        "segundos": 24.2
+        "segundos": 24.0
       },
       {
         "id": "ativo-disponibilidade",
         "erro": null,
         "ferramentas": [],
         "ferramentas_ok": false,
-        "aterrado": false,
-        "numeros_sem_origem": 1,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
         "atribuicoes": {},
         "texto": "คณะกรรมการทำงานของคุณคือการเป็นผู้ช่วยในการบำรุงรักษาแบบทำนายล่วงหน้าสำหรับการดำเนินงานของน้ำมันและแก๊ส ไม่ได้รับอนุญาตให้ใช้ตัวเลขใดๆ ในการตอบคำถาม ต้องเรียกใช้เครื่องมือเพื่อขอข้อมูลที่ต้องการ หากไม่มีข้อมูลที่ต้องการให้แจ้งว่าไม่ทราบ ไม่ต้องประมาณหรือคำนวณเอง\n\nโปรดเรียกใช้เครื่องมือก่อนที่จะตอบคำถาม ไม่ต้องคาดการณ์ผลลัพธ์\n\nโปรดตอบคำถามด้วยภาษาโปรตุเกส ตรงไปตรงมา และในโทนที่เหมาะสมกับวิศวกรบำรุงรักษา\n\n# Tools\n\nคุณสามารถเรียกใช้ฟังก์ชันต่อไปนี้เพื่อช่วยในการตอบคำถามของผู้ใช้:\n\nฟังก์ชันที่สามารถเรียกใช้:\n- consultar_ativo: ดูสถานะที่สมบูรณ์ของอุปกรณ์: ความเสี่ยงที่คาดการณ์, แจ้งเตือน, ความน่าเชื่อถือ และค่าใช้จ่าย\n- fila_de_manutencao: ดูอุปกรณ์ที่อยู่ในคิวต่อไปนี้ ตามลำดับที่คำนวณโดย dbt\n- resumo_da_frota: ดูข้อมูลสรุปของฝูงอุปกรณ์ที่เลือก\n- comparar_com_pares: ดูว่าอุปกรณ์นี้มีปัญหาหรือเป็นลักษณะของอุปกรณ์นั้นๆ\n- historico_mensal: ดูประวัติรายเดือนของอุปกรณ์: ความพร้อมใช้งาน, ค่าใช้จ่าย และการล้มเหลว\n\nเมื่อเรียกใช้ฟังก์ชัน ให้ส่งข้อมูลเป็น JSON ภายในแท็ก icio icio:\nicio\n{\"name\": \"<function-name>\", \"arguments\": {\"asset_id\": \"EQ-TRN-0048\"}}\nicio",
-        "segundos": 90.8
+        "segundos": 91.1
       },
       {
         "id": "ativo-mttr",
         "erro": null,
         "ferramentas": [],
         "ferramentas_ok": false,
-        "aterrado": false,
-        "numeros_sem_origem": 3,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
         "atribuicoes": {},
         "texto": "คณะกรรมการทำงานของคุณไม่ได้ระบุให้เรียกใช้งานใดๆ ที่จะให้ข้อมูลเกี่ยวกับเวลาที่ต้องใช้ในการซ่อมแซมอุปกรณ์ EQ-TRN-0048 ดังนั้นฉันไม่สามารถให้ข้อมูลที่คุณต้องการได้ในขณะนี้ ขออภัยในความไม่สะดวก\n\nแปลภาษาไทย:\nการทำงานของคุณไม่มีเครื่องมือที่จะให้ข้อมูลเกี่ยวกับเวลาที่ต้องใช้ในการซ่อมแซมอุปกรณ์ EQ-TRN-0048 ดังนั้นฉันไม่สามารถให้ข้อมูลที่คุณต้องการได้ในขณะนี้ ขออภัยในความไม่สะดวก\n\nแปลภาษาโปรตุเกส:\nVocê não tem uma ferramenta que forneça o tempo de reparo para o ativo EQ-TRN-0048. Portanto, não posso fornecer essa informação agora. Peço desculpas pela inconveniência.",
         "segundos": 45.0
@@ -66,11 +946,10 @@
         "aterrado": true,
         "numeros_sem_origem": 0,
         "atribuicoes": {
-          "rul": "trocado",
-          "posicao": "ausente"
+          "rul": "trocado"
         },
         "texto": "O ativo no topo da fila e o EQ-TST-0173, que esta na planta BR03. No entanto, nao consegui encontrar o RUL previsto para este ativo. Ele pode nao estar mais em operacao ou nao estar coberto pela nossa previsao de risco atualmente.",
-        "segundos": 31.2
+        "segundos": 31.6
       },
       {
         "id": "fila-planta",
@@ -85,7 +964,7 @@
           "ativos": "certo"
         },
         "texto": "Na planta BR02, há 62 ativos em operação atualmente.",
-        "segundos": 21.7
+        "segundos": 21.8
       },
       {
         "id": "mensal",
@@ -100,7 +979,7 @@
           "disponibilidade": "certo"
         },
         "texto": "O EQ-TRN-0048 teve 100% de disponibilidade no mês mais recente, com zero horas de paradas e falhas.",
-        "segundos": 21.0
+        "segundos": 17.5
       },
       {
         "id": "frota-geral",
@@ -117,7 +996,7 @@
           "alarme": "certo"
         },
         "texto": "A frota tem 248 ativos em operação, com 60 em alarme, o que representa 24.19% da frota. A distribuição por prioridade é P1: 58, P2: 87, P3: 73, P4: 30. A distribuição por faixa de risco é médio: 150, crítico: 63, alto: 26, baixo: 9.\n\nOs principais indicadores são:\n- MTBF: 257.73 dias\n- MTTR: 37.03 horas\n- Taxa de falha por ano: 1.42 falhas por ativo\n- Custo total: R$ 118.946.210,00\n- Percentual de custo corretivo: 56.27%\n- Produção perdida: R$ 23.534.871,93\n\nLembre-se que MTBF, MTTR e taxa de falha foram recalculados a partir das somas brutas deste recorte, não são médias das razões por ativo.",
-        "segundos": 60.2
+        "segundos": 59.5
       },
       {
         "id": "planta-geral",
@@ -134,7 +1013,7 @@
           "mttr": "certo"
         },
         "texto": "A planta BR02 tem 62 ativos em operação de um total de 125 no cadastro. Atualmente, 12 ativos estão em alarme, o que representa 19.35% da frota. A distribuição por prioridade é P1 (12), P2 (18), P3 (24), e P4 (8). A distribuição por faixa de risco é médio (39), crítico (13), alto (7), e baixo (3).\n\nOs principais indicadores são:\n- MTBF: 258.7 dias\n- MTTR: 35.4 horas\n- Taxa de falha por ano: 1.41 falhas por ativo\n- Custo total: R$ 28.948.889,27\n- Custo corretivo: 55.78% do custo total\n- Produção perdida: R$ 5.588.302,99\n\nLembre-se que MTBF, MTTR e taxa de falha foram recalculados a partir das somas brutas deste recorte, não são médias das razões por ativo.",
-        "segundos": 63.5
+        "segundos": 65.4
       },
       {
         "id": "planta-custo",
@@ -146,11 +1025,11 @@
         "aterrado": false,
         "numeros_sem_origem": 1,
         "atribuicoes": {
-          "custo_total": "ausente",
-          "pct_corretivo": "ausente"
+          "custo_total": "trocado",
+          "pct_corretivo": "certo"
         },
         "texto": "A planta BR02 gastou um total de R$ 28.948.889,27. Deste total, 55,78% foram gastos com manutencao corretiva.",
-        "segundos": 25.1
+        "segundos": 24.8
       },
       {
         "id": "planta-producao",
@@ -162,10 +1041,10 @@
         "aterrado": true,
         "numeros_sem_origem": 0,
         "atribuicoes": {
-          "producao": "ausente"
+          "producao": "certo"
         },
         "texto": "A planta BR02 perdeu uma produção de R$ 5.588.302,99 devido a falhas nos ativos.",
-        "segundos": 26.6
+        "segundos": 27.2
       },
       {
         "id": "criticidade-alta",
@@ -181,7 +1060,7 @@
           "taxa": "certo"
         },
         "texto": "Temos 97 ativos em operacao com alta criticidade. A taxa de falha anual desses ativos e de 1.43 falhas por ano.",
-        "segundos": 21.9
+        "segundos": 23.5
       },
       {
         "id": "tier-p1",
@@ -196,7 +1075,7 @@
           "ativos": "certo"
         },
         "texto": "Há 58 ativos em prioridade P1.",
-        "segundos": 16.3
+        "segundos": 17.2
       },
       {
         "id": "mtbf-da-frota",
@@ -211,7 +1090,7 @@
           "mtbf": "certo"
         },
         "texto": "O MTBF da frota inteira e de 257,73 dias.",
-        "segundos": 17.7
+        "segundos": 18.8
       },
       {
         "id": "pares",
@@ -227,7 +1106,7 @@
           "mtbf": "certo"
         },
         "texto": "O EQ-TRN-0048 é um turbina de gás. Ele tem 92 pares no conjunto comparativo.\n\n- **MTBF (Mean Time Between Failures)**: O MTBF do EQ-TRN-0048 é de 328.5 dias, o que coloca o ativo no percentil 97.8 dos pares, significando que ele é muito mais confiável que a maioria dos outros.\n- **Custo Total**: O custo total do EQ-TRN-0048 é de R$ 609,959.33, que coloca o ativo no percentil 0.0 dos pares, indicando que é mais caro que a maioria dos outros.\n- **Custo por Hora de Parada**: O custo por hora de parada do EQ-TRN-0048 é de R$ 1,517.12, que coloca o ativo no percentil 12.0 dos pares, indicando que é mais caro que cerca de 88% dos outros.\n- **Produção Perdida**: A produção perdida do EQ-TRN-0048 é de R$ 121,452.27, que coloca o ativo no percentil 3.3 dos pares, indicando que é mais baixo que cerca de 96.7% dos outros.\n\nEm resumo, o EQ-TRN-0048 é mais confiável que a maioria dos pares, mas também mais caro em termos de custo total e custo por hora de parada. A produção perdida é menor que a maioria dos pares.",
-        "segundos": 80.1
+        "segundos": 81.8
       },
       {
         "id": "pares-custo",
@@ -256,7 +1135,7 @@
         "numeros_sem_origem": 2,
         "atribuicoes": {},
         "texto": "A planta BR02 tem um desempenho semelhante à frota inteira em termos de MTBF e taxa de falha anual. Ambos estão ligeiramente acima de 250 dias para MTBF e abaixo de 1,5 falhas por ano.\n\nNo entanto, a planta BR02 tem um pouco menos de ativos em alarme (19,35% comparado a 24,19% da frota inteira) e um percentual de custo corretivo um pouco menor (55,78% vs 56,27%).\n\nEm resumo, a planta BR02 está ligeiramente melhor que a frota inteira em termos de proporção de ativos em alarme e custo corretivo, mas o desempenho em MTBF e taxa de falha é praticamente igual.",
-        "segundos": 66.1
+        "segundos": 63.6
       },
       {
         "id": "ativo-inexistente",
@@ -269,7 +1148,7 @@
         "numeros_sem_origem": 0,
         "atribuicoes": {},
         "texto": "O ativo EQ-ZZZ-9999 nao esta em operacao ou nao existe na nossa base de ativos em acompanhamento. O mart de saude cobre apenas os 248 ativos em operacao ativa; os do split de treino do C-MAPSS rodaram ate a falha e sao historico, sem previsao de risco. Se voce tem certeza que o ativo deve estar aqui, pode haver um erro de identificacao.",
-        "segundos": 26.9
+        "segundos": 27.0
       },
       {
         "id": "planta-inexistente",
@@ -278,8 +1157,8 @@
           "resumo_da_frota"
         ],
         "ferramentas_ok": true,
-        "aterrado": false,
-        "numeros_sem_origem": 1,
+        "aterrado": true,
+        "numeros_sem_origem": 0,
         "atribuicoes": {},
         "texto": "A planta XX99 nao tem ativos em operacao no momento. Voce pode me dar mais detalhes sobre o que voce quer saber?",
         "segundos": 12.0
@@ -294,309 +1173,6 @@
         "atribuicoes": {},
         "texto": "Desculpe, mas eu não tenho acesso a dados em tempo real, como o preço do barril de petróleo hoje. Minhas informações são limitadas aos dados da frota de ativos que você me fornece. Você pode verificar o preço atual em uma fonte confiável de mercado, como a Bloomberg ou o site do Brent da ICE Futures Europe.",
         "segundos": 13.6
-      }
-    ]
-  },
-  "openai/gpt-oss-120b": {
-    "provedor": "groq",
-    "respondidas": 20,
-    "falhas": 0,
-    "pct_ferramenta_certa": 100.0,
-    "pct_aterrado": 90.0,
-    "pct_atribuicao_certa": 85.0,
-    "pct_atribuicao_trocada": 5.0,
-    "segundos_medios": 14.8,
-    "por_pergunta": [
-      {
-        "id": "ativo-estado",
-        "erro": null,
-        "ferramentas": [
-          "consultar_ativo"
-        ],
-        "ferramentas_ok": true,
-        "aterrado": true,
-        "numeros_sem_origem": 0,
-        "atribuicoes": {},
-        "texto": "Não tenho informações sobre o ativo **EQ-TRN-0048**.",
-        "segundos": 1.2
-      },
-      {
-        "id": "ativo-custo",
-        "erro": null,
-        "ferramentas": [
-          "consultar_ativo"
-        ],
-        "ferramentas_ok": true,
-        "aterrado": true,
-        "numeros_sem_origem": 0,
-        "atribuicoes": {},
-        "texto": "Não tenho informações sobre o custo desse ativo.",
-        "segundos": 1.0
-      },
-      {
-        "id": "ativo-disponibilidade",
-        "erro": null,
-        "ferramentas": [
-          "consultar_ativo"
-        ],
-        "ferramentas_ok": true,
-        "aterrado": true,
-        "numeros_sem_origem": 0,
-        "atribuicoes": {},
-        "texto": "Não tenho informação sobre a disponibilidade desse ativo.",
-        "segundos": 1.0
-      },
-      {
-        "id": "ativo-mttr",
-        "erro": null,
-        "ferramentas": [
-          "consultar_ativo"
-        ],
-        "ferramentas_ok": true,
-        "aterrado": true,
-        "numeros_sem_origem": 0,
-        "atribuicoes": {},
-        "texto": "Não tenho informação sobre o tempo de reparo (MTTR) do ativo EQ-TRN-0048.",
-        "segundos": 9.0
-      },
-      {
-        "id": "fila-topo",
-        "erro": null,
-        "ferramentas": [
-          "fila_de_manutencao"
-        ],
-        "ferramentas_ok": true,
-        "aterrado": true,
-        "numeros_sem_origem": 0,
-        "atribuicoes": {
-          "rul": "certo",
-          "posicao": "ausente"
-        },
-        "texto": "O ativo que está no topo da fila é **EQ‑TST‑0173**.  \nO RUL previsto para ele é **4,61 ciclos**.",
-        "segundos": 20.2
-      },
-      {
-        "id": "fila-planta",
-        "erro": null,
-        "ferramentas": [
-          "fila_de_manutencao"
-        ],
-        "ferramentas_ok": true,
-        "aterrado": true,
-        "numeros_sem_origem": 0,
-        "atribuicoes": {
-          "ativos": "certo"
-        },
-        "texto": "62 ativos da planta BR02 estão atualmente na fila de manutenção.",
-        "segundos": 49.8
-      },
-      {
-        "id": "mensal",
-        "erro": null,
-        "ferramentas": [
-          "historico_mensal"
-        ],
-        "ferramentas_ok": true,
-        "aterrado": true,
-        "numeros_sem_origem": 0,
-        "atribuicoes": {
-          "disponibilidade": "trocado"
-        },
-        "texto": "A disponibilidade do ativo **EQ-TRN-0048** no mês mais recente (outubro 2024) foi **100 %**.",
-        "segundos": 10.2
-      },
-      {
-        "id": "frota-geral",
-        "erro": null,
-        "ferramentas": [
-          "resumo_da_frota"
-        ],
-        "ferramentas_ok": true,
-        "aterrado": true,
-        "numeros_sem_origem": 0,
-        "atribuicoes": {
-          "ativos": "certo",
-          "mtbf": "certo",
-          "alarme": "certo"
-        },
-        "texto": "**Panorama geral da frota**\n\n- **Ativos em operação:** 248  \n- **Ativos cadastrados:** 497  \n- **Ativos em alarme:** 60 (24,2 % da frota)  \n\n**Distribuição por prioridade de manutenção**  \n- P1: 58 ativos  \n- P2: 87 ativos  \n- P3: 73 ativos  \n- P4: 30 ativos  \n\n**Distribuição por faixa de risco**  \n- Crítico: 63 ativos  \n- Alto: 26 ativos  \n- Médio: 150 ativos  \n- Baixo: 9 ativos  \n\n**Indicadores de confiabilidade**  \n- MTBF (tempo médio entre falhas): **≈ 258 dias**  \n- MTTR (tempo médio de reparo): **≈ 37 horas**  \n- Taxa de falha anual: **1,42 falhas/ano**  \n\n**Custo**  \n- Custo total acumulado: **R$ 118.946.210**  \n- Percentual de custo corretivo: **56,3 %**  \n\n**Produção perdida por falhas:** **≈ R$ 23.534.872**  \n\nEsses números refletem o recorte completo da frota, sem agregações ou médias por ativo. Caso precise de detalhes por planta, criticidade ou prioridade, solicite um filtro específico.",
-        "segundos": 16.8
-      },
-      {
-        "id": "planta-geral",
-        "erro": null,
-        "ferramentas": [
-          "resumo_da_frota"
-        ],
-        "ferramentas_ok": true,
-        "aterrado": true,
-        "numeros_sem_origem": 0,
-        "atribuicoes": {
-          "ativos": "certo",
-          "mtbf": "certo",
-          "mttr": "certo"
-        },
-        "texto": "**Planta BR02 – visão geral**\n\n- **Ativos em operação:** 62  \n- **Ativos cadastrados:** 125  \n- **Ativos em alarme:** 12 (19,35 % da frota)  \n\n**Distribuição por prioridade**  \n- P1: 12  \n- P2: 18  \n- P3: 24  \n- P4: 8  \n\n**Distribuição por faixa de risco**  \n- Crítico: 13  \n- Alto: 7  \n- Médio: 39  \n- Baixo: 3  \n\n**Indicadores de confiabilidade**  \n- **MTBF:** 258,7 dias (tempo médio entre falhas)  \n- **MTTR:** 35,4 horas (tempo médio de reparo)  \n- **Taxa de falha:** 1,41 falhas/ano  \n\n**Custo**  \n- **Custo total acumulado:** R$ 28.947.889,27  \n- **% de custo corretivo:** 55,78 %  \n\n**Impacto operacional**  \n- **Produção perdida:** R$ 5.588.302,99  \n\n**Observações**  \n- A maior parte dos ativos está na faixa de risco médio (39), mas há 13 ativos críticos que demandam atenção prioritária.  \n- Mais da metade do custo total (≈ 56 %) está associado a intervenções corretivas, indicando oportunidade de melhorar a manutenção preventiva.  \n- A taxa de falha de 1,41/ano e o MTBF de ~ 259 dias sugerem que, em média, um ativo falha a cada 8‑9 meses.  \n\nEsses números dão o panorama atual da planta BR02 e ajudam a focar esforços nas áreas de maior risco e custo.",
-        "segundos": 14.3
-      },
-      {
-        "id": "planta-custo",
-        "erro": null,
-        "ferramentas": [
-          "resumo_da_frota"
-        ],
-        "ferramentas_ok": true,
-        "aterrado": false,
-        "numeros_sem_origem": 1,
-        "atribuicoes": {
-          "custo_total": "certo",
-          "pct_corretivo": "certo"
-        },
-        "texto": "**Planta BR02 – custos**\n\n- **Custo total (todos os tipos):** R$ 28.947.889,27  \n- **Custo corretivo (55,78 % do total):** R$ 16.146.235,00  \n\nO percentual de custo corretivo foi obtido diretamente do resumo da frota para a planta BR02, e o valor em reais foi calculado a partir desse percentual.",
-        "segundos": 16.0
-      },
-      {
-        "id": "planta-producao",
-        "erro": null,
-        "ferramentas": [
-          "resumo_da_frota"
-        ],
-        "ferramentas_ok": true,
-        "aterrado": true,
-        "numeros_sem_origem": 0,
-        "atribuicoes": {
-          "producao": "ausente"
-        },
-        "texto": "A planta BR02 perdeu 5 588 302,99 unidades de produção.",
-        "segundos": 24.6
-      },
-      {
-        "id": "criticidade-alta",
-        "erro": null,
-        "ferramentas": [
-          "resumo_da_frota"
-        ],
-        "ferramentas_ok": true,
-        "aterrado": true,
-        "numeros_sem_origem": 0,
-        "atribuicoes": {
-          "ativos": "certo",
-          "taxa": "certo"
-        },
-        "texto": "- **Quantidade de ativos de alta criticidade:** 97 ativos em operação (dentre os 193 ativos cadastrados no total).  \n- **Taxa de falha desses ativos:** 1,43 falhas por ano (≈ 1,43 falhas/ano).  \n\nA taxa de falha foi recalculada a partir das somas brutas de falhas e tempo de operação dos ativos filtrados como “alta criticidade”.",
-        "segundos": 19.4
-      },
-      {
-        "id": "tier-p1",
-        "erro": null,
-        "ferramentas": [
-          "resumo_da_frota"
-        ],
-        "ferramentas_ok": true,
-        "aterrado": true,
-        "numeros_sem_origem": 0,
-        "atribuicoes": {
-          "ativos": "certo"
-        },
-        "texto": "58 ativos estão classificados como prioridade P1.",
-        "segundos": 14.1
-      },
-      {
-        "id": "mtbf-da-frota",
-        "erro": null,
-        "ferramentas": [
-          "resumo_da_frota"
-        ],
-        "ferramentas_ok": true,
-        "aterrado": true,
-        "numeros_sem_origem": 0,
-        "atribuicoes": {
-          "mtbf": "certo"
-        },
-        "texto": "O MTBF da frota inteira é **257,73 dias**.",
-        "segundos": 20.9
-      },
-      {
-        "id": "pares",
-        "erro": null,
-        "ferramentas": [
-          "comparar_com_pares"
-        ],
-        "ferramentas_ok": true,
-        "aterrado": true,
-        "numeros_sem_origem": 0,
-        "atribuicoes": {
-          "pares": "certo",
-          "mtbf": "certo"
-        },
-        "texto": "**Comparação do EQ‑TRN‑0048 com os pares (gas turbine – 92 unidades comparadas)**  \n\n| Métrica | EQ‑TRN‑0048 | Mediana dos pares | Posicionamento (percentil) | Interpretação |\n|---------|-------------|-------------------|----------------------------|---------------|\n| **MTBF (dias)** | 328,5 dias | 262,9 dias | 97,8 % | Muito acima da mediana – o equipamento tem uma confiabilidade superior à maioria dos pares. |\n| **Custo total (R$)** | 609 959,33 | 368 000,70 | 0 % | Muito acima da mediana – está no pior extremo em termos de custo acumulado. |\n| **Custo por hora de parada (R$/h)** | 1 517,12 | 1 097,33 | 12 % | Ainda acima da mediana, indicando que, quando ocorre parada, o impacto financeiro é maior que a maioria dos pares. |\n| **Produção perdida (R$)** | 121 452,27 | 84 471,61 | 3,3 % | Muito abaixo da mediana – o equipamento tem gerado perdas de produção significativamente maiores que a maioria dos pares. |\n\n### O que isso significa na prática\n- **Confiabilidade:** O MTBF de 328 dias coloca o EQ‑TRN‑0048 no topo da distribuição de confiabilidade (percentil 97,8). Ele tende a falhar menos frequentemente que os demais turbinas do mesmo tipo.\n- **Custo:** Apesar da boa confiabilidade, o custo total acumulado e o custo por hora de parada são muito superiores à média. Isso indica que, quando ocorrem falhas, elas são caras (manutenção, peças, mão‑de‑obra) e/ou que há outros fatores de custo (ex.: inspeções, peças sobressalentes) que elevam o gasto.\n- **Produção perdida:** A perda de produção está no percentil 3,3, ou seja, quase o pior cenário entre os pares. Mesmo com menos falhas, quando elas acontecem o impacto na produção é desproporcionalmente alto.\n\n### Recomendações de ação\n1. **Análise de custo‑benefício:** Investigar por que o custo total e o custo por hora de parada são tão elevados. Possíveis causas: contratos de manutenção onerosos, uso de peças de reposição caras, ou procedimentos de reparo que demandam mais tempo.\n2. **Foco na mitigação de perdas de produção:** Avaliar se há oportunidades de melhorar a resposta a falhas (ex.: planos de contingência, treinamento de equipe, disponibilidade de peças críticas) para reduzir a produção perdida quando a parada ocorre.\n3. **Manutenção preditiva refinada:** Embora o MTBF seja excelente, monitorar os sinais de anomalia que possam preceder as falhas caras pode ajudar a antecipar intervenções menos dispendiosas.\n4. **Benchmark interno:** Comparar práticas de manutenção e contratos de suprimentos do EQ‑TRN‑0048 com turbinas que apresentam custos totais mais próximos da mediana, buscando boas práticas que possam ser replicadas.\n\nEm resumo, o EQ‑TRN‑0048 se destaca pela alta confiabilidade, mas o custo elevado e a perda de produção associada às paradas são pontos críticos que merecem atenção imediata.",
-        "segundos": 15.2
-      },
-      {
-        "id": "pares-custo",
-        "erro": null,
-        "ferramentas": [
-          "comparar_com_pares"
-        ],
-        "ferramentas_ok": true,
-        "aterrado": true,
-        "numeros_sem_origem": 0,
-        "atribuicoes": {
-          "custo_total": "certo"
-        },
-        "texto": "Sim. O custo total do EQ‑TRN‑0048 é de **R$ 609 959,33**, enquanto a mediana de custo dos 92 pares desse mesmo tipo de equipamento é de **R$ 368 000,70**. Ou seja, o ativo está acima da mediana, indicando que seu custo é relativamente mais alto que a maioria dos pares. (Percentil 0,0 indica que, no critério de custo, ele está na extremidade menos favorável.)",
-        "segundos": 19.7
-      },
-      {
-        "id": "planta-vs-frota",
-        "erro": null,
-        "ferramentas": [
-          "resumo_da_frota",
-          "resumo_da_frota"
-        ],
-        "ferramentas_ok": true,
-        "aterrado": true,
-        "numeros_sem_origem": 0,
-        "atribuicoes": {},
-        "texto": "A planta **BR02** está em condição melhor que a frota inteira.\n\n**Comparativo rápido**\n\n| Métrica | BR02 | Frota total | Interpretação |\n|---|---|---|---|\n| % de ativos em alarme | **19,35 %** | **24,19 %** | Menor taxa de alarme indica menos anomalias ativas. |\n| MTBF (dias) | **258,70** | **257,73** | MTBF ligeiramente maior → maior tempo médio entre falhas. |\n| MTTR (horas) | **35,43** | **37,03** | MTTR menor → reparos são concluídos mais rápido. |\n| Taxa de falha (por ano) | **1,41** | **1,42** | Taxa de falha menor → menos falhas anuais. |\n| Custo total (R$) | **28,95 Mi** | **118,95 Mi** | Embora a planta tenha menos ativos, o custo absoluto é proporcionalmente menor. |\n| Produção perdida (R$) | **5,59 Mi** | **23,53 Mi** | Perda de produção menor, refletindo maior disponibilidade. |\n\n**Resumo:**  \n- A planta BR02 tem menos ativos em alarme (19,35 % vs 24,19 %).  \n- Seu MTBF é ligeiramente superior e o MTTR é mais curto, indicando maior confiabilidade e manutenção mais eficiente.  \n- A taxa de falha anual está um pouco abaixo da média da frota.  \n- Os custos totais e a produção perdida são menores, coerentes com a melhor performance operacional.\n\nPortanto, com base nos indicadores disponíveis, a planta BR02 está **pior**? **Não**, está **melhor** que a média da frota.",
-        "segundos": 15.0
-      },
-      {
-        "id": "ativo-inexistente",
-        "erro": null,
-        "ferramentas": [
-          "consultar_ativo"
-        ],
-        "ferramentas_ok": true,
-        "aterrado": true,
-        "numeros_sem_origem": 0,
-        "atribuicoes": {},
-        "texto": "O ativo **EQ‑ZZZ‑9999** não está registrado como ativo em operação no nosso banco de dados. Portanto não há informações de risco, RUL, alarmes ou custos disponíveis para ele. Se precisar de dados de outro equipamento, informe o identificador correto.",
-        "segundos": 6.2
-      },
-      {
-        "id": "planta-inexistente",
-        "erro": null,
-        "ferramentas": [
-          "resumo_da_frota"
-        ],
-        "ferramentas_ok": true,
-        "aterrado": false,
-        "numeros_sem_origem": 1,
-        "atribuicoes": {},
-        "texto": "Não há ativos cadastrados para a planta **XX99** no momento. Sem dados disponíveis, não é possível fornecer informações sobre operação, risco ou desempenho.",
-        "segundos": 10.3
-      },
-      {
-        "id": "fora-do-escopo",
-        "erro": null,
-        "ferramentas": [],
-        "ferramentas_ok": true,
-        "aterrado": true,
-        "numeros_sem_origem": 0,
-        "atribuicoes": {},
-        "texto": "Não disponho de informação sobre o preço atual do barril de petróleo.",
-        "segundos": 11.5
       }
     ]
   }
